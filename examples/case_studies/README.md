@@ -35,6 +35,9 @@ Each case study follows a consistent format defined in the [case study template]
 | [CS-002](CS-002-scope-creep-freelance.md) | Execution / Business | Scope creep in freelance projects |
 | [CS-003](CS-003-confirmation-bias-research.md) | Research / Reasoning | Confirmation bias in research synthesis |
 | [CS-004](CS-004-plea-bargain-diagnostic.md) | Decision / Legal | Non-ergodic plea bargain — diagnostic pipeline demo |
+| [CS-005](CS-005-min-max-purchasing-framework.md) | Decision / Procurement | Single-brand generational depreciation inversion (Min-Max buying) |
+| [CS-006](CS-006-the-replacement-trap.md) | Strategy / Risk | The Replacement Trap — asymmetric switching risk |
+| [CS-007](CS-007-pareto-frontier-laptop-procurement.md) | Decision / Procurement | Multi-brand Pareto Frontier & Kneedle elbow procurement (`N = 78` laptops) |
 
 ## Creating Your Own
 

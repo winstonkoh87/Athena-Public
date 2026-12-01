@@ -161,7 +161,7 @@ ECO-033 (Principal-Agent Problem)
 - [V] **90-Day Physical Payment Anchor**: Only anchor EEV comparisons to things you've actually paid for in the last 90 days. Hypothetical anchors corrupt the calculation. | Reapply: Every pricing/value decision.
 - [V] **The Walk**: Threatening withdrawal (P120) is the highest-leverage move in any negotiation. | Reapply: Any pricing pushback.
 - [V] **Base Rate Audit**: If claimed outcome >> expected outcome for demographics, hidden variable EXISTS (DEC-140). | Reapply: Every "too good to be true" evaluation.
-- [V] **Min-Max Optimization**: In purchases, buy the cheapest acceptable OR the best available. Never the middle. | Reapply: Every consumer purchase.
+- [V] **Min-Max Optimization (Pareto Elbow)**: Maximize `U(c) / c` ([STR-106](../../../protocols/strategy/STR-106-min-max-optimization.md), [CS-007](../../../case_studies/CS-007-pareto-frontier-laptop-procurement.md)): clear the quality-floor discontinuity, reject both cheapskate traps and prestige diminishing returns, and auto-trigger a visually verified Python `matplotlib` Pareto + Kneedle PNG without asking whenever `N >= 5` options or `>= SGD 100` (`>= 4` tiers); skip plotting when `< SGD 50` and `< 5` options; never ASCII art. | Reapply: Every consumer purchase.
 
 ## References
 

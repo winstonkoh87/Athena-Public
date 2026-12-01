@@ -74,6 +74,8 @@ The Depreciation Inversion pattern applies to any depreciating asset with genera
 | **Cars** | Buy 2-3 years old at the steepest depreciation point | 30-50% |
 | **Cameras** | Buy previous generation body at new model launch | 40-60% |
 
+> **Multi-Brand Generalization**: When comparing `N >= 5` brands, specs, and conditions simultaneously instead of a single generational line, use the Python Pareto Frontier + Kneedle Elbow extension documented in [CS-007](CS-007-pareto-frontier-laptop-procurement.md) and [Protocol 106](../protocols/strategy/STR-106-min-max-optimization.md).
+
 ## The EEV Angle
 
 Why this is a **Level 2 (EEV)** decision, not Level 1 (MEV):
@@ -89,4 +91,4 @@ The utility function is personal. A photographer might genuinely need the S26's 
 
 ---
 
-> **Related**: [Protocol 330 (EEV)](../protocols/decision/DEC-330-economic-expected-value.md) · [Protocol 500 (GTO)](../protocols/decision/DEC-500-gto-problem-solver.md) · [Use Cases](../../docs/USE_CASES.md)
+> **Related**: [CS-007 (Pareto Frontier Laptop Procurement)](CS-007-pareto-frontier-laptop-procurement.md) · [Protocol 106 (Min-Max Optimization)](../protocols/strategy/STR-106-min-max-optimization.md) · [Protocol 330 (EEV)](../protocols/decision/DEC-330-economic-expected-value.md) · [Protocol 500 (GTO)](../protocols/decision/DEC-500-gto-problem-solver.md) · [Use Cases](../../docs/USE_CASES.md)

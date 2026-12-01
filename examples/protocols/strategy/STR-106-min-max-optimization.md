@@ -1,6 +1,6 @@
 ---
 created: 2026-02-07
-last_updated: 2026-07-22
+last_updated: 2026-12-02
 tags: #protocol #strategy #efficiency #minmax #sovereign #economics
 ---
 
@@ -225,6 +225,35 @@ U'(c) = U(c) / c
 | 5 | **Digital/service in nature** | Location-independent | Physical retail, location-dependent |
 
 > **Heuristic**: If a business scores ≤ 2/5, it's in the Orange Zone regardless of revenue. Revenue ≠ Profit.
+
+---
+
+## Min-Max Gate v2 & Pareto Frontier Auto-Trigger (Added 2026-12-02)
+
+### Depth Scaling & Auto-Plot Rule
+
+| Purchase Size / Scope | Athena's Internal Depth | User Sees |
+|:-------------|:-----------------------|:----------|
+| < SGD 50 AND < 5 options | Quick unit-cost gut check + 1 search if needed | Direct verdict or 3-row table (skip plot ceremony) |
+| SGD 50 – SGD 500 (or N >= 5 candidates) | Full MCDA + Python Pareto/Kneedle curve + bulk/timing arbitrage | MCDA table + Python Pareto PNG + Sovereign Zone ID |
+| >= SGD 100 across >= 4 tiers | Full MCDA + Python Pareto/Kneedle curve (`dU/dCapEx` slopes) | MCDA table + Python Pareto PNG + Kneedle elbow proof |
+| SGD 500+ | Full MCDA + Python Pareto/Kneedle curve + depreciation + sleep-on-it gate | Full analysis + Python Pareto PNG + inspection checklist |
+
+### The 5-Step Catalog Procurement Pipeline (Pareto Elbow Protocol)
+
+When evaluating a multi-item storefront, classifieds dump, or catalog (`N >= 5` candidates), run these 5 gates in order before recommending:
+
+1. **Gate 1 — Hard-Filter Vetoes**: Eliminate e-waste below the quality floor, structurally defective/proprietary traps, category mismatches, provenance red flags, and prestige traps (`<10%` utility gain for a flagship price spike).
+2. **Gate 2 — Hidden TCO & Tier-Bait Decode**: Normalize sticker prices to **True All-In TCO**, strip `"Up to X"` tier-bait pricing, and value grey-market bundled software or restrictive dealer warranties at `0` unless backed by verifiable terms.
+3. **Gate 3 — Weighted MCDA & Python Pareto Curve**: Score undominated candidates on explicit criteria weights summing to `100%` and compute the non-dominated frontier + normalized **Kneedle elbow** programmatically in Python.
+4. **Gate 4 — Pairwise Condorcet Tournament**: Run head-to-head comparisons across top finalists to confirm the Condorcet winner and codify switch rules for conditional runner-ups.
+5. **Gate 5 — Stale-Listing & Physical Inspection Gate**: Extract negotiation leverage from stale shelf-age markers and output a mandatory pre-payment physical verification checklist.
+
+### Mandatory Visualization Standard (Python-First)
+
+- **Auto-Trigger Gate**: Automatically render a Python `matplotlib` Pareto Frontier PNG without asking whenever `N >= 5` candidates are evaluated OR purchase size is `>= SGD 100` across `>= 4` tiers. Skip plotting ceremony when `< SGD 50` and `< 5` options.
+- **No ASCII Art**: Never render Pareto Frontier curves in ASCII art (distorts proportions and hides slope inflections). Save the PNG, inspect it visually for zero label overlaps, and compute marginal slopes (`dU/dCapEx`) + Kneedle distance in the same Python script.
+- **Case Studies**: See [CS-005](../../case_studies/CS-005-min-max-purchasing-framework.md) (1-brand generational depreciation) and [CS-007](../../case_studies/CS-007-pareto-frontier-laptop-procurement.md) (multi-brand `N = 78` Pareto/Kneedle proof).
 
 ---
 
