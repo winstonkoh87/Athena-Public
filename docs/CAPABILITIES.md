@@ -9,17 +9,17 @@
 
 | Metric | Count |
 |--------|-------|
-| **Automation Scripts** | 290 |
+| **Automation Scripts** | 293 |
 | **Decision Protocols** | 461 (410 active + 51 archived, 26 categories) |
 | **Orchestration Workflows** | 79 (57 root + 22 domain) |
 | **Skills** | 44 active (43 with context_trigger), 17 archived |
-| **Case Studies** | 636 |
+| **Case Studies** | 642 |
 | **Total Sessions** | 2,100+ |
-| **Memory Files** | 6,190 |
+| **Memory Files** | 6,263 |
 
 ---
 
-## 🔧 Automation Scripts (290)
+## 🔧 Automation Scripts (293)
 
 ### Session Management
 
@@ -227,7 +227,7 @@ athena/
 
 ---
 
-## 📖 Case Study Categories (636 total)
+## 📖 Case Study Categories (642 total)
 
 | Category | Examples |
 |----------|----------|
