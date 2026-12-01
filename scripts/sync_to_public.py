@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -174,12 +175,56 @@ def scan_sync_set(files: set[Path], private_patterns_path: Path) -> list[dict]:
     return violations
 
 
+def check_dirty_sync_set(files: set[Path], repo_root: Path) -> list[str]:
+    """Return sorted repo-relative paths in `files` that have uncommitted git changes.
+
+    Scoped strictly to `files` (resolved sync set) so unrelated peer-agent WIP
+    outside the public manifest does not block synchronization (Protocol 413).
+    """
+    proc = subprocess.run(
+        ["git", "-C", str(repo_root), "status", "--porcelain", "-z", "--untracked-files=all"],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"git status failed in {repo_root}: {err}")
+
+    target_resolved = {f.resolve() for f in files}
+    repo_resolved = repo_root.resolve()
+    entries = proc.stdout.split(b"\x00")
+    dirty: set[str] = set()
+    i = 0
+    while i < len(entries):
+        entry = entries[i]
+        if not entry:
+            i += 1
+            continue
+        xy = entry[:2]
+        p1 = entry[3:].decode("utf-8", errors="surrogateescape")
+        candidates = [p1]
+        if b"R" in xy or b"C" in xy:
+            i += 1
+            if i < len(entries) and entries[i]:
+                candidates.append(entries[i].decode("utf-8", errors="surrogateescape"))
+        for rel in candidates:
+            if (repo_resolved / rel).resolve() in target_resolved:
+                dirty.add(Path(rel).as_posix())
+        i += 1
+    return sorted(dirty)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Default-deny public repo synchronizer")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="Path to manifest")
     parser.add_argument("--blocklist", type=Path, default=DEFAULT_BLOCKLIST, help="Path to blocklist")
     parser.add_argument("--dest", type=Path, default=None, help="Destination directory (Athena-Public)")
     parser.add_argument("--apply", action="store_true", help="Execute file copy (dry-run by default)")
+    parser.add_argument(
+        "--allow-dirty",
+        action="store_true",
+        help="Allow --apply even when sync-set files have uncommitted git changes",
+    )
     args = parser.parse_args()
 
     # Fail-closed checks
@@ -219,6 +264,41 @@ def main() -> int:
             "Sanitize the file at source, or list it under public_owned in the manifest.\n"
         )
         return 2
+
+    # Clean-sync-set guard — refuses --apply on uncommitted sync-set files unless --allow-dirty.
+    try:
+        dirty_files = check_dirty_sync_set(resolved_files, REPO_ROOT)
+    except RuntimeError as exc:
+        if args.apply and not args.allow_dirty:
+            sys.stderr.write(
+                f"FATAL: {exc} — refusing --apply without verified clean sync set.\n"
+            )
+            return 2
+        sys.stderr.write(f"[WARNING] Could not verify git cleanliness: {exc}\n")
+        dirty_files = []
+
+    if dirty_files:
+        if not args.apply:
+            print(
+                f"\n[WARNING] {len(dirty_files)} sync-set file(s) have uncommitted changes "
+                "(--apply will refuse unless committed or --allow-dirty is passed):"
+            )
+            for rel in dirty_files:
+                print(f"  [dirty] {rel}")
+        elif not args.allow_dirty:
+            sys.stderr.write(
+                f"FATAL: {len(dirty_files)} sync-set file(s) have uncommitted changes — nothing copied.\n"
+            )
+            for rel in dirty_files:
+                sys.stderr.write(f"  - {rel}\n")
+            sys.stderr.write(
+                "Commit changes, sync from a clean detached git worktree, or pass --allow-dirty.\n"
+            )
+            return 2
+        else:
+            sys.stderr.write(
+                f"[WARNING] Proceeding with --allow-dirty despite {len(dirty_files)} uncommitted sync-set file(s).\n"
+            )
 
     # Display files with SHA256 in dry-run mode
     for p in sorted(resolved_files):

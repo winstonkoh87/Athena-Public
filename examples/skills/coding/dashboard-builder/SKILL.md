@@ -102,9 +102,9 @@ Single self-contained HTML file:
         /* --- Design System --- */
         :root {
             --bg: #0f1117; --surface: #1a1d2e; --border: #2a2d3e;
-            --text: #e4e4e7; --text-muted: #71717a;
+            --text: #e4e4e7; --text-muted: #a1a1aa;
             --accent: #6366f1; --accent-hover: #818cf8;
-            --success: #22c55e; --warning: #eab308; --danger: #ef4444;
+            --success: #22c55e; --warning: #eab308; --danger: #f87171;
             --radius: 12px; --shadow: 0 4px 24px rgba(0,0,0,.3);
         }
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -167,6 +167,16 @@ Single self-contained HTML file:
 2. Open in user's default browser
 3. Confirm it renders correctly
 4. Provide instructions for updating data or customizing
+
+### 7.5. Anti-Slop & Contrast Gate
+
+> Adapted from `roycehoe/hansard` (`how-this-was-built.md` AI-look review, `adr/0005`, `pnpm contrast`).
+
+- **Domain-Grounded Palette + Executable Contrast Check (S534)**: Replace the generic `#6366f1` indigo-on-dark default with a domain-appropriate palette on client deliverables, and run the WCAG 2.2 AA contrast gate before handoff (exit `0` required — `>= 4.5:1` normal text, `>= 3.0:1` large text and UI controls; no prose-only contrast claims):
+  ```bash
+  python3 .agent/scripts/check_html_contrast.py <dashboard.html>
+  ```
+- **AI-Look Review Pass**: Before final handoff, inspect rendered output (via `visual-verify-ui`) for machine-made tells (generic hero gradients, unanchored decorative KPI badges, redundant chrome, cramped or dead whitespace). Auto-fix mechanical layout/contrast flaws; escalate aesthetic taste choices to the operator.
 
 ## References
 

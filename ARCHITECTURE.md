@@ -1,6 +1,6 @@
 # Athena — Architecture Reference
 
-> **Last Updated**: 26 November 2026
+> **Last Updated**: 1 December 2026
 > **Version**: v10.0.6
 > **Canonical Counts**: See `.agent/config/CAPS.json` — if numbers in this file diverge, CAPS wins.
 > **Bionic Unit Spec**: `BIONIC_UNIT_SPEC.md` (private workspace) — the definitive human-AI augmentation mapping
@@ -29,7 +29,7 @@ Athena-Public/                       # Clean-lobby repository (32 tracked root e
 ├── src/                             # Athena SDK source (113 Python files across 11 subpackages)
 │   └── athena/                      #   auditors, boot, cli, core, eval, generators, intelligence, lifecycle, memory, templates, tools
 ├── supabase/                        # Cloud vector store schema & RPC migrations
-├── tests/                           # Public test suite (59 Python files)
+├── tests/                           # Public test suite (69 Python files)
 ├── AGENTS.md                        # System boot & governance entrypoint
 ├── CLAUDE.md                        # Symlink -> AGENTS.md
 ├── ARCHITECTURE.md                  # This file
@@ -341,6 +341,8 @@ src/athena/tools/search.py (vector_mode: "local" | "auto" | "always" + grep fall
 - **Governance, PostToolUse & Quicksave Audit Gates**: PreToolUse security guards (`.agent/scripts/security/block_*.py`) and `PostToolUse` diff linter (`.agent/scripts/hook_post_edit_lint.py`) paired with non-blocking `audit_warnings` in `src/athena/mcp_server.py::quicksave` (`_has_raw_latex_delimiters` + bounded-tail `read_tail_jsonl_records` + `find_unreceipted_engine_claims`); legacy Stop hook scripts (`.agent/scripts/hook_stop_verify.py` & `examples/scripts/stop_governance_gate.py`) remain in-tree only as library/CLI utilities.
 - **`src/athena/tools/citation_verifier.py`**: Automated Crossref API client with title similarity scoring and DOI metadata verification (shipped S1032).
 - **`scripts/contrast_check.py`**: Deterministic W3C WCAG 2.1 relative luminance checker with built-in reference self-tests (shipped S1055).
+- **`scripts/sync_to_public.py`**: Default-deny, fail-closed public allowlist synchronizer with pre-copy content scanning and Protocol 413 `check_dirty_sync_set` guard (`--allow-dirty` escape hatch).
+- **`.agent/scripts/check_html_contrast.py`**: Executable WCAG 2.2 AA contrast gate parsing CSS `:root` `--token` variables and `var()` aliases from single-file HTML dashboards (fails closed `exit 2` on zero checkable pairs).
 
 ---
 

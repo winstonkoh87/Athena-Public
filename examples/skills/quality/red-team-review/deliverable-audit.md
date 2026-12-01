@@ -49,9 +49,12 @@ Each round states which lenses it ran, and must include at least one lens the pr
 
 Severity means marks (or users) at risk, not how hard the fix is. End every report with **COVERAGE**: what was checked, what wasn't, and why. A narrowed scope must say so.
 
+- **Anti-Truncation Coverage Proof (`agent-pipeline/feat-audit` + `audit-prd`):** Before auditing any spec, diff, or text artefact over 400 lines, record its total line count (`wc -l`), read in bounded chunks, and report `lines_read / total_lines` inside `COVERAGE`. Anchor every factual claim to an exact location (`file:line` or section/table), or tag it `[uncertain]`.
+- **Planted-Canary Calibration (`roycehoe/hansard` ADR 0009):** On high-stakes or repeat automated audits, inject 1-3 known planted defects (answer key held outside the isolation packet) to measure auditor recall; if the auditor misses any canary, invalidate the pass and tighten the lens prompt before re-running.
+
 ## Step 2: Triage (context comes back in here)
 
-The owner, or an agent with full context, accepts or rejects each finding. **Rejections need evidence too.** "Invalid per current state" is not evidence. Log the reason for every rejection.
+The owner, or an agent with full context, accepts or rejects each finding. **Rejections need evidence too.** "Invalid per current state" is not evidence. Log the reason for every rejection. **One-Way Flag Ratchet:** An AI auditor may add a flag, never silently clear one — clearing a raised flag requires an evidence-backed owner decision or a passing Step 3 property check.
 
 ## Step 3: Fix with a red run
 
@@ -104,7 +107,7 @@ Report each finding as:
 [SEV] ID · lens · location · evidence (command + output, or exact quote) ·
 what the marker sees · marks at risk · fix hint
 No evidence, no finding. Empty categories are fine; don't invent issues.
-End with COVERAGE: what you checked, what you did not, and why.
+End with COVERAGE: lines_read / total_lines for long inputs, what you checked, what you did not, and why. Tag any uncited claim [uncertain].
 ```
 
 Cross-model handoff format: [WFL-247](../../../protocols/workflow/WFL-247-red-team-handoff.md). Pipeline hook: [academic-delivery](../../workflow/academic-delivery/SKILL.md) Step 7.5.

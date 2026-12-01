@@ -34,6 +34,8 @@ context_trigger: "SPSS, statistics, regression, chi-square, correlation, reliabi
   - Outliers (z-score > 3 or IQR method)
   - Variable coding (reverse-coded items, string-to-numeric conversion)
   - Sample size adequacy per planned test (rule of thumb: 10–15 observations per predictor for regression)
+  - **Preserve raw values**: Keep original source columns unmodified; write recoded/cleaned values to separate derived columns (`*_clean`) with a transformation note.
+  - **Data Loss Register**: Log every dropped row, missing-value exclusion, or outlier removal (`step | rows_affected | % of N | reason`) so methodology and examiner audits stay reproducible.
 
 ### Step 2: ASSUMPTION MATRIX
 
@@ -124,3 +126,5 @@ Appendix: SPSS Output Tables (screenshots or formatted tables)
 - [x] APA-compliant statistical notation
 - [x] Practical interpretation (not just "significant/not significant")
 - [x] Client-ready formatted output document
+- [x] Data Loss Register documents every exclusion/recode (with N_kept / N_raw retention alongside headline metrics)
+- [x] Raw source columns preserved separately from derived/recoded variables

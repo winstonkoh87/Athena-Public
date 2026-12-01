@@ -148,6 +148,14 @@ python3 .agent/scripts/auto_file_insights.py \
 | GROUP BY | ~45s | <500ms |
 | Text search (LIKE) | ~60s | <2s |
 
+## Data Loss Register & Anti-Goodhart Guard
+
+> Adapted from `roycehoe/hansard-scraper` (`docs/data-loss-register.md`, ADR 0013, `attribution_text_share.py`).
+
+- **Store What the Record Prints**: Never overwrite raw source columns in place; retain raw values (`raw_*`) and write normalized/inferred readings into separate derived columns (`*_clean`, `*_note`).
+- **Data Loss Register**: Any filter, drop, dedup, recode, or override emits a compact register table: `Step | Code/Query | Rows Affected | % of N | Reason | Rebuildable?`.
+- **Anti-Goodhart Multi-Metric Guard**: Never report a headline rate/metric alone when row drops can inflate it; always pair headline accuracy/WR/R^2 with `N_kept / N_raw` retention and null/excluded share.
+
 ## Anti-Patterns
 
 - ❌ Loading entire JSON into Python memory (`json.load()` on 800MB files)
