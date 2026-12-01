@@ -1,6 +1,6 @@
 ---
 created: 2026-02-12
-last_updated: 2026-11-20
+last_updated: 2026-12-02
 tags: #references #apa #academic #citations
 ---
 
@@ -10,7 +10,7 @@ tags: #references #apa #academic #citations
 >
 > **Why this exists**: Athena synthesizes concepts from cognitive psychology, microeconomics, game theory, adversarial wargaming, intelligence analysis & OSINT, AI/ML research, and decision science. This reference list ensures every claim is traceable to its source — not opinion.
 >
-> **Verification policy**: AI-assembled citations are a known fabrication risk. Every DOI and arXiv ID in this file was programmatically verified against the Crossref API (`citation_verifier.py`) and the arXiv export API on **20 November 2026** — **50/50 DOIs and 39/39 arXiv IDs resolved to the cited works, 0 failures**. New citations are not added without passing the same check.
+> **Verification policy**: AI-assembled citations are a known fabrication risk. Every DOI and arXiv URL in this file was programmatically verified against the Crossref API (`citation_verifier.py`) and live `arxiv.org/abs` checks on **2 December 2026** — **55/55 DOIs and 42/42 arXiv URLs resolved cleanly, 0 failures**. New citations are not added without passing the same check.
 
 ---
 
@@ -30,7 +30,7 @@ Kahneman, D., & Tversky, A. (1979). Prospect theory: An analysis of decision und
 
 Kruger, J., & Dunning, D. (1999). Unskilled and unaware of it: How difficulties in recognizing one's own incompetence lead to inflated self-assessments. *Journal of Personality and Social Psychology, 77*(6), 1121–1134. <https://doi.org/10.1037/0022-3514.77.6.1121>
 
-Luft, J., & Ingham, H. (1955). *The Johari window: A graphic model of interpersonal awareness*. Proceedings of the Western Training Laboratory in Group Development. University of California, Los Angeles.
+Luft, J., & Ingham, H. (1955). The Johari window: A graphic model of interpersonal awareness. In *Proceedings of the Western Training Laboratory in Group Development*. University of California, Los Angeles.
 
 Nickerson, R. S. (1998). Confirmation bias: A ubiquitous phenomenon in many guises. *Review of General Psychology, 2*(2), 175–220. <https://doi.org/10.1037/1089-2680.2.2.175>
 
@@ -48,9 +48,15 @@ Tversky, A., & Kahneman, D. (1974). Judgment under uncertainty: Heuristics and b
 
 ## Microeconomics & Decision Theory
 
+Belton, V., & Stewart, T. J. (2002). *Multiple criteria decision analysis: An integrated approach*. Springer. <https://doi.org/10.1007/978-1-4615-1495-4>
+
 Bernoulli, D. (1738). Specimen theoriae novae de mensura sortis [Exposition of a new theory on the measurement of risk]. *Commentarii Academiae Scientiarum Imperialis Petropolitanae, 5*, 175–192. [English translation: *Econometrica, 22*(1), 23–36, 1954]
 
 > **Note**: Bernoulli's 1738 paper is the origin of *expected utility theory*. He demonstrated that the subjective value of wealth is logarithmic (concave), not linear — resolving the St. Petersburg Paradox. This foundation underlies every utility-based decision framework in the Athena protocol library, including Protocol 330 (EEV).
+
+Condorcet, M. de. (1785). *Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix* [Essay on the application of analysis to the probability of majority decisions]. Imprimerie Royale.
+
+> **Note**: Introduced pairwise majority-voting social choice (the Condorcet criterion). Grounds Gate 4 of Protocol 106's catalog procurement pipeline (head-to-head round-robin tournaments across MCDA finalists) and serves as the baseline contrasted against Reciprocal Rank Fusion in Cormack et al. (2009).
 
 Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation, 6*(2), 182–197. <https://doi.org/10.1109/4235.996017>
 
@@ -64,6 +70,10 @@ Friedman, M., & Savage, L. J. (1948). The utility analysis of choices involving 
 
 Kelly, J. L., Jr. (1956). A new interpretation of information rate. *Bell System Technical Journal, 35*(4), 917–926. <https://doi.org/10.1002/j.1538-7305.1956.tb03809.x>
 
+MacLean, L. C., Thorp, E. O., & Ziemba, W. T. (Eds.). (2011). *The Kelly capital growth investment criterion: Theory and practice* (World Scientific Handbook in Financial Economics Series, Vol. 3). World Scientific Publishing. <https://doi.org/10.1142/7598>
+
+> **Note**: Compiles Kelly-criterion growth vs. drawdown theorems (including fractional Kelly variance compression). Referenced directly in `zenith-execution` and `structural-trading-gate` for half-Kelly and one-third Kelly position sizing bounds.
+
 Mas-Colell, A., Whinston, M. D., & Green, J. R. (1995). *Microeconomic theory*. Oxford University Press.
 
 Nelson, P. (1970). Information and consumer behavior. *Journal of Political Economy, 78*(2), 311–329. <https://doi.org/10.1086/259630>
@@ -72,7 +82,7 @@ Nelson, P. (1970). Information and consumer behavior. *Journal of Political Econ
 
 Pareto, V. (1896). *Cours d'économie politique* [Course of political economy]. F. Rouge.
 
-> **Note**: Pareto's work established the concept of *Pareto optimality* — a state where no dimension can be improved without degrading another. In Athena, this underpins Protocol 49 (Efficiency vs Robustness Trade-off): you operate on a Pareto frontier and choose your position explicitly. Protocol 106 (Min-Max Optimization) applies the same principle to procurement and resource allocation via the Sovereign Point (S = argmax U(c)/c).
+> **Note**: Pareto's work established the concept of *Pareto optimality* — a state where no dimension can be improved without degrading another. In Athena, this underpins Protocol 49 (Efficiency vs Robustness Trade-off): you operate on a Pareto frontier and choose your position explicitly. Protocol 106 (Min-Max Optimization) extends this to multi-brand catalog procurement (`CS-007`) via non-dominated frontier extraction and normalized Kneedle elbow detection (Satopaa et al., 2011).
 
 Peters, O. (2019). The ergodicity problem in economics. *Nature Physics, 15*(12), 1216–1221. <https://doi.org/10.1038/s41567-019-0732-0>
 
@@ -82,7 +92,11 @@ Roy, B. (1991). The outranking approach and the foundations of ELECTRE methods. 
 
 Saaty, T. L. (1980). *The analytic hierarchy process: Planning, priority setting, resource allocation*. McGraw-Hill.
 
-> **Note on MCDA**: Multi-Criteria Decision Analysis (MCDA) is a family of methods, not a single paper. Athena's implementation draws primarily from weighted-sum models (Fishburn, 1967) and pairwise comparison (Saaty, 1980). See also: Belton, V., & Stewart, T. J. (2002). *Multiple criteria decision analysis: An integrated approach*. Springer.
+> **Note on MCDA**: Multi-Criteria Decision Analysis (MCDA) is a family of methods, not a single paper. Athena's implementation draws primarily from weighted-sum models (Fishburn, 1967) and pairwise comparison (Saaty, 1980). See also Belton & Stewart (2002).
+
+Satopaa, V., Albrecht, J., Irwin, D., & Raghavan, B. (2011). Finding a "Kneedle" in a haystack: Detecting knee points in system behavior. In *2011 31st International Conference on Distributed Computing Systems Workshops* (pp. 166–171). IEEE. <https://doi.org/10.1109/ICDCSW.2011.20>
+
+> **Note**: Formalizes scale-invariant knee/elbow detection by normalizing discrete trade-off curves onto `[0, 1] x [0, 1]` and maximizing perpendicular distance above the endpoint chord. Grounds Protocol 106 v3.0's automated Python Pareto elbow detector across heterogeneous multi-brand procurement (`CS-007`).
 
 von Neumann, J., & Morgenstern, O. (1944). *Theory of games and economic behavior*. Princeton University Press.
 
@@ -214,15 +228,21 @@ Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttle
 
 Liang, T., He, Z., Jiao, W., Wang, X., Wang, Y., Wang, R., Yang, Y., Shi, S., & Tu, Z. (2024). Encouraging divergent thinking in large language models through multi-agent debate. *Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing*, 17889–17904. <https://doi.org/10.18653/v1/2024.emnlp-main.992> (<https://arxiv.org/abs/2305.19118>)
 
-Liu, N. F., Lin, K., Hewitt, J., Paranjape, A., Bevilacqua, M., Petroni, F., & Liang, P. (2024). Lost in the middle: How language models use long contexts. *Transactions of the Association for Computational Linguistics, 12*, 157–173. <https://arxiv.org/abs/2307.03172>
+Liu, N. F., Lin, K., Hewitt, J., Paranjape, A., Bevilacqua, M., Petroni, F., & Liang, P. (2024). Lost in the middle: How language models use long contexts. *Transactions of the Association for Computational Linguistics, 12*, 157–173. <https://doi.org/10.1162/tacl_a_00638> (<https://arxiv.org/abs/2307.03172>)
 
 Liu, Y., Wang, R., Chu, Y., Hao, B., Lin, Y., Liu, S., & Shao, M. (2026). RouteGoT: Node-adaptive routing for cost-efficient graph of thoughts reasoning. *arXiv preprint arXiv:2603.05818*. <https://arxiv.org/abs/2603.05818>
 
 Pandey, T., Ghukasyan, A., Goktas, O., & Radha, S. K. (2025). Adaptive graph of thoughts: Test-time adaptive reasoning unifying chain, tree, and graph structures. *arXiv preprint arXiv:2502.05078*. <https://arxiv.org/abs/2502.05078>
 
+Radha, S. K., Jelyani, Y. N., Ghukasyan, A., & Goktas, O. (2024). Iteration of thought: Leveraging inner dialogue for autonomous large language model reasoning. *arXiv preprint arXiv:2409.12618*. <https://arxiv.org/abs/2409.12618>
+
+Schmitt, J. (2025). Extremal descendant integrals on moduli spaces of curves: An inequality discovered and proved in collaboration with AI. *arXiv preprint arXiv:2512.14575*. <https://arxiv.org/abs/2512.14575>
+
 Wei, J., Wang, X., Schuurmans, D., Bosma, M., Ichter, B., Xia, F., Chi, E., Le, Q., & Zhou, D. (2022). Chain-of-thought prompting elicits reasoning in large language models. *Advances in Neural Information Processing Systems, 35*, 24824–24837. <https://arxiv.org/abs/2201.11903>
 
 Woodruff, D. P., Cohen-Addad, V., Jain, L., Mao, J., Zuo, S., Bateni, M., Branzei, S., Brenner, M. P., Chen, L., Feng, Y., Fortnow, L., Fu, G., Guan, Z., Hadizadeh, Z., Hajiaghayi, M. T., JafariRaviz, M., Javanmard, A., Karthik, C. S., Kawarabayashi, K., ... Mirrokni, V. (2026). Accelerating scientific research with Gemini: Case studies and common techniques. *arXiv preprint arXiv:2602.03837*. <https://arxiv.org/abs/2602.03837>
+
+Wu, Y., Zhang, L., Zhang, X., Chang, J., Li, P., Jiang, X., Hu, J., & Liu, J. (2026). LogicGraph: Benchmarking multi-path logical reasoning via neuro-symbolic generation and verification. *arXiv preprint arXiv:2602.21044*. <https://arxiv.org/abs/2602.21044>
 
 Yao, S., Yu, D., Zhao, J., Shafran, I., Griffiths, T. L., Cao, Y., & Narasimhan, K. (2024). Tree of thoughts: Deliberate problem solving with large language models. *Advances in Neural Information Processing Systems, 36*. <https://arxiv.org/abs/2305.10601>
 
@@ -372,7 +392,7 @@ Laurençon, H., Ségerie, C.-R., Lussange, J., & Gutkin, B. S. (2021). Continuou
 
 Meadows, D. H. (2008). *Thinking in systems: A primer* (D. Wright, Ed.). Chelsea Green Publishing.
 
-> **Note**: Meadows' principles of system dynamics (feedback loops, delays, leverage points, and structure driving behavior) provide the conceptual foundation for Athena's Meta-Pattern Engine (MP-1 through MP-19) and the Iceberg Model detailed in `docs/concepts/Systems_Thinking.md`.
+> **Note**: Meadows' principles of system dynamics (feedback loops, delays, leverage points, and structure driving behavior) provide the conceptual foundation for Athena's Meta-Pattern Engine (MP-1 through MP-20) and the Iceberg Model detailed in `docs/concepts/Systems_Thinking.md`.
 
 Minsky, M. (1986). *The society of mind*. Simon & Schuster.
 
@@ -420,6 +440,10 @@ Wedell-Wedellsborg, T. (2017). Are you solving the right problems? *Harvard Busi
 
 > **Note**: Surveyed 106 C-suite executives across 91 private- and public-sector organizations in 17 countries: 85% agreed their organizations are bad at problem diagnosis, and 87% agreed this flaw carries significant costs. Introduces structured problem reframing before solution execution, empirically validating Protocol 504's framing gates.
 
+Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association, 22*(158), 209–212. <https://doi.org/10.1080/01621459.1927.10502953>
+
+> **Note**: Introduced the Wilson score confidence interval for binomial proportions, preserving calibrated coverage near `0%` or `100%` and in small-sample evaluations where normal Wald intervals collapse.
+
 ---
 
 ## Developmental & Clinical Psychology
@@ -437,6 +461,10 @@ Young, J. E., Klosko, J. S., & Weishaar, M. E. (2003). *Schema therapy: A practi
 ## Practitioner, Industry & Operational Works
 
 Anthropic. (2025). *Project Vend: Can Claude run a small shop?* Anthropic Research. <https://www.anthropic.com/research/project-vend-1>
+
+Balfour, B. (2016). *Four fits for $100M+ growth*. Brian Balfour Essays. <https://www.brianbalfour.com/essays/four-fits-to-100m-growth>
+
+> **Note**: Establishes the Market-Product, Product-Channel, Channel-Model, and Model-Market alignment framework referenced in `MP-20` (`docs/META_PATTERNS.md`) and Protocol 526 (`STR-526`).
 
 Covey, S. R. (1989). *The 7 habits of highly effective people: Powerful lessons in personal change*. Free Press.
 
@@ -492,4 +520,4 @@ For AI/ML papers, arXiv links are provided alongside formal publication details 
 
 ---
 
-*Last verified: 20 November 2026 — fixed Spradlin (2012) vs. Wedell-Wedellsborg (2017) 85% problem-diagnosis attribution, split SycEval (Fanous et al., 2025) 58.19% headline into 43.52% progressive vs. 14.66% regressive, added Kurtz & Snowden (2003) + Simple/Disorder->Clear/Confusion Cynefin lineage, updated Schwartz (1995) NREPP status to historical (listed 2015, discontinued 2018), added Cohen (1988), Fishburn (1967) DOI, and Anthropic (2025) Project Vend, repaired stale internal paths (`WHY_ATHENA.md`, `examples/scripts/wargame_runner.py`, `MP-1 through MP-19`), separated Practitioner, Industry & Operational Works from peer-reviewed sections, alphabetized all sections, and expanded all 10 APA 6th truncated author rosters to full APA 7th formatting. **Full re-verification sweep this date: 50/50 DOIs (Crossref API via `citation_verifier.py`) + 39/39 arXiv IDs (arXiv export API), 0 failures.** Previous fact-checks: 13 November 2026; 20 October 2026; 4 October 2026; 5 September 2026; 23 July 2026; 22 July 2026; 5 July 2026; 6 June 2026 (S437).*
+*Last verified: 2 December 2026 — added missing repo citations in strict APA 7th format: Belton & Stewart (2002) with DOI, Condorcet (1785), MacLean, Thorp, & Ziemba (2011) with DOI, Satopaa et al. (2011) Kneedle algorithm with DOI, Wilson (1927) with DOI, Balfour (2016) Four Fits (`MP-20`), TACL DOI on Liu et al. (2024), and three arXiv papers (Radha et al., 2024 `arXiv:2409.12618`; Schmitt, 2025 `arXiv:2512.14575`; Wu et al., 2026 `arXiv:2602.21044`); fixed italics on Luft & Ingham (1955), updated Meadows (2008) note to `MP-1 through MP-20`, and cross-linked Protocol 106 v3.0 / `CS-007` under Pareto (1896). **Full re-verification sweep this date: 55/55 DOIs (Crossref API via `citation_verifier.py`) + 42/42 arXiv URLs (`HTTP 200`), 0 failures.** Previous fact-checks: 20 November 2026; 13 November 2026; 20 October 2026; 4 October 2026; 5 September 2026; 23 July 2026; 22 July 2026; 5 July 2026; 6 June 2026 (S437).*
