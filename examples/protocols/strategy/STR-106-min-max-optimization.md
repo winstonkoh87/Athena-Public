@@ -183,45 +183,42 @@ When scaling from 5 examples to a 152-listing automotive search dump, Gate 1 neg
 
 ---
 
-## Real-World Example: Laptops — MacBook Pro (2026 Singapore)
+## Real-World Example: Laptops — MacBook Pro (Late 2026 Singapore)
 
 ![Laptops Curve](protocol_106_laptops.png)
 
-> **Context**: Buying a MacBook Pro on the secondhand market. Applying the N-2 depreciation strategy (buy 2 generations behind current to capture maximum seller-absorbed depreciation).
+> **Context**: Evaluating 226 secondary-market 14-inch MacBook Pro listings against new retail Apple Silicon pricing. Demonstrates **Rolling N-2 Arbitrage**, **RAM/Bandwidth Discontinuities**, the **Reseller Dead Zone**, and the **Hardware Barbell**.
 
-### The Depreciation Curve
+### The Late-2026 Depreciation & Spec Landscape
 
-| Generation | Chip | Original Retail | Secondhand (Apr 2026) | Depreciation | Verdict |
+| Tier / Generation | Chip & Specs | Original Retail | Late-2026 Market | Discount | Verdict |
 |:---|:---|---:|---:|---:|:---|
-| Current (N) | M5 | S$2,299 | — | 0% | ❌ Full retail |
-| N-1 | M4 (16GB) | ~S$2,199 | **S$1,550** | ~30% | ✅ **Sovereign** |
-| N-2 | M3 (8GB) | S$2,299 | ~S$1,250 | ~46% | ⚠️ Spec-crippled |
+| Flagship Retail | M5 Pro (24GB / 1TB) | SGD 3,499 | SGD 3,499 | 0% | ⚠️ Luxury Plateau (hits N-2 ~SGD 1,600–1,800 in 2028) |
+| Base Retail (N) | Base M6 (16GB, 1 fan) | SGD 2,699 | SGD 2,699 | 0% | ❌ Retail Cliff (~SGD 1,200 24-month depreciation drop) |
+| **Barbell Armor Anchor** | **M4 Pro (24GB, 273 GB/s + AppleCare+)** | ~SGD 2,899+ | **SGD 2,150–2,299** | ~25–30% | ✅ **Armor Anchor** (next N-2 elbow once M6 Pro ships) |
+| **Reseller Dead Zone** | Base M4 (16GB, flippers, no warranty) | ~SGD 2,199 | SGD 1,749–1,950 | ~10–15% | ❌ **Negative EV** (85% retail price + 100% lemon risk) |
+| Memory-Heavy N-2 | M3 Pro (36GB, dual fan) | ~SGD 3,200+ | SGD 1,799 | ~44% | ✅ Strong pro-memory option |
+| **N-2 Sovereign Elbow** | **M3 Pro (18GB, Dual Fan, 150 GB/s, XDR)** | ~SGD 3,000+ | **SGD 1,500–1,550** | **~50–57%** | ✅ **PARETO ELBOW** (`U/c = 5.42`, Kneedle `+0.388`) |
+| **Capital Anchor** | Base M4 (16GB, verifiable 1st owner) | ~SGD 2,199 | SGD 1,450–1,550 | ~25–30% | ✅ Clean budget alternative (`U = 77`) |
+| **Spec-Discontinuity Trap** | Base M3 (8GB, 1 fan, 100 GB/s) | SGD 2,299 | SGD 1,188–1,299 | ~46% | ⚠️ **Trap** (8GB swap thrashing + 1 ext. display limit) |
 
-### The Anomaly: RAM Discontinuity
+### Key Mechanics & Decision Rules
 
-> [!IMPORTANT]
-> The M3→M4 generation was when Apple corrected the 8GB base RAM mistake. The M3 base (8GB) is **functionally inferior** for modern workloads despite being cheaper. This creates a **curve discontinuity** — the N-2 rule breaks when a spec floor shifts between generations.
-
-### The Strategic Play
-
-| Strategy | Price | RAM | Chip | Value Assessment |
-|:---|---:|:---|:---|:---|
-| M3 base now | ~S$1,250 | 8GB ❌ | M3 | Cheap but RAM-bottlenecked |
-| **M4 base now** | **S$1,550** | **16GB ✅** | M4 | **GTO — N-1 price, N-1 specs** |
-| Wait for M6, then buy M4 | ~S$1,100–1,300 | 16GB ✅ | M4 | **Patient GTO — N-2 price, 16GB intact** |
-
-**Verdict**: The patient move is to wait for the M6 launch (late 2026/early 2027), which pushes M4 from N-1 → N-2 territory and compresses pricing to ~S$1,150 — capturing ~50% depreciation while retaining the 16GB spec floor.
-
-> **Heuristic**: The N-2 rule works *unless* a critical spec floor shifts between generations. Always check for discontinuities before defaulting to the cheapest option.
-
-### Secondary Market Update: The Reseller Dead Zone & Hardware Barbell
-
-Auditing 226 secondary-market listings for current-generation Apple Silicon laptops uncovered a structural **Reseller Dead Zone** in the middle of the price curve:
-
-- **The Dead Zone (10%–15% off retail, no warranty)**: High-volume flippers charge ~85% of educational/retail price for bare used base units while offloading 100% of undisclosed liquid-damage (LCI) and battery risk onto the buyer. **Negative EV — never buy the muddy middle.**
-- **The Hardware Barbell**: Bifurcate strictly between:
-  1. **Armor/Power Anchor**: Upgraded-spec unit carrying transferable OEM warranty (`AppleCare+`), eliminating tail risk while locking higher memory/bandwidth.
-  2. **Capital Preservation Anchor**: Genuine `25%+` discount bought direct from the verifiable original owner after running full hardware diagnostics.
+1. **Decouple Generation from Die Tier (The 8GB & Keyword-Stuffing Trap)**:
+   - Secondary sellers routinely label **8GB Base M3** units (SGD 1,188–1,299) alongside Pro search keywords. Despite sharing the M3 generation, Base M3 (8GB, 100 GB/s, single fan, 1 external display) falls below the modern memory floor, whereas **M3 Pro (18GB, 150 GB/s, dual fan, 120Hz Mini-LED XDR, dual 6K displays)** at SGD 1,500–1,550 delivers the steepest `U/c` peak (`5.42`) and max Kneedle elbow (`+0.388`).
+2. **Reject the Reseller Dead Zone (10%–15% Off Without Warranty)**:
+   - Auditing 226 listings exposed high-volume flippers charging SGD 1,749–1,950 for bare used Base M4 units while offloading 100% of undisclosed liquid-damage (LCI) and battery risk onto the buyer. Never buy the muddy middle — execute the **Hardware Barbell**:
+     - **Sovereign Elbow / Capital Anchor**: **M3 Pro 18GB** (SGD 1,500–1,550) or **direct 1st-owner Base M4 16GB** (SGD 1,450–1,550).
+     - **Barbell Armor Anchor**: **M4 Pro 24GB + transferable AppleCare+** (SGD 2,150–2,299), strictly dominating a retail Base M6 (SGD 2,699).
+3. **Rolling N-2 Sliding Window vs. Freeze-and-Wait Trap**:
+   - The Pareto elbow moves in a 24-month corporate-lease wave: `M3 Pro` is today's N-2 elbow; `M4 Pro` becomes the ~SGD 1,600 N-2 elbow once M6 Pro ships; `M5 Pro` reaches N-2 in late 2028.
+   - Waiting 2–3 years on a swap-thrashing 8GB machine incurs 700+ days of unpriced cognitive drag while residual value decays. **Rolling N-2** (buy `M3 Pro` at SGD 1,550 -> liquidate old 8GB unit -> resell `M3 Pro` 24 months later -> step into `M4 Pro`/`M5 Pro` at N-2 clearing floor) keeps net hardware depreciation at ~SGD 250–300/yr while operating on pro-grade silicon continuously.
+4. **5-Point In-Person MacBook Terminal Gate (Pre-Payment)**:
+   - *True Silicon & RAM*: Apple menu -> *About This Mac* (confirm `M3 Pro` / `18GB+`, rejecting 8GB Base M3).
+   - *Corporate MDM / DEP Fleet Lock*: `sudo profiles status -type enrollment` (both DEP and MDM must return `No`).
+   - *Activation Lock*: `system_profiler SPHardwareDataType | grep "Activation Lock"` (must return `Disabled`).
+   - *Battery Health*: Maximum capacity `>= 88%`, cycle count `< 150`.
+   - *Apple Diagnostics*: Hold power button on boot -> `Command+D` (must return `ADP000`).
 
 ---
 
@@ -263,7 +260,7 @@ Across electronics, bicycles, and automotive catalogs, five repeatable market-st
 ### 1. Procurement (Buying Stuff)
 
 - **Goal**: Maximize Utility per Dollar.
-- **Application**: $30 Mistral fan > $883 Dyson fan. S$31 UGREEN headphones > S$749 AirPods Max. M4 MacBook at N-2 pricing > M5 at retail.
+- **Application**: $30 Mistral fan > $883 Dyson fan. S$31 UGREEN headphones > S$749 AirPods Max. M3 Pro (18GB) at N-2 pricing > retail base M6; ThinkPad T14 Gen 3 at SGD 479 > SGD 899 Gen 4.
 
 ### 2. Operations (Doing Work)
 
