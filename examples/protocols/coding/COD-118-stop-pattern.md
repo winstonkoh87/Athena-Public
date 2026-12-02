@@ -1,3 +1,9 @@
+---
+created: 2026-02-15
+last_updated: 2026-12-03
+tags: [protocol, safety, constraints, behavior, coding]
+---
+
 # Protocol 112: The Stop Pattern
 
 > **Created**: 2026-02-15 (Derived from Claude Code Mastery V5)

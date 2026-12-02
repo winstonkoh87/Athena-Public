@@ -1,3 +1,9 @@
+---
+created: 2026-03-04
+last_updated: 2026-12-03
+tags: [protocol, architecture, performance, adaptive-depth]
+---
+
 # Protocol 510: Adaptive Depth
 
 > **Category**: Architecture  

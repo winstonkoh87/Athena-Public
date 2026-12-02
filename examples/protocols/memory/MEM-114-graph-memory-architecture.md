@@ -1,3 +1,9 @@
+---
+created: 2026-02-15
+last_updated: 2026-12-03
+tags: [protocol, memory, graph, rag, architecture]
+---
+
 # Protocol 105: Graph Memory Architecture (LightRAG)
 
 > **Purpose**: Upgrading Athena's "Brain" from naive vector search to graph-based multi-hop reasoning.

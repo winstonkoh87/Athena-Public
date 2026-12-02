@@ -1,6 +1,6 @@
 ---
 created: 2026-03-04
-last_updated: 2026-03-04
+last_updated: 2026-12-03
 cluster: 15
 ---
 
@@ -126,6 +126,30 @@ Final Solution Selection:
 
 Validation: Route to Red Team Review (Cluster #8) if Λ > 20.
 ```
+
+### Phase 6: INDEPENDENCE & ANTI-COHERENCE
+
+```text
+1. Self-review theater
+   The same model that authored the branches also "red-teams" them.
+   Rule: the red-team pass must be a SEPARATE context/model invocation that
+   receives the frame + evidence but NOT the author's reasoning trace.
+   Where a second model is unavailable, the red-team must at minimum be run
+   after a context break. Every output that claims 4-track or red-team
+   treatment MUST declare its independence class:
+     - `separate-model` (different LLM architecture)
+     - `separate-context` (fresh context window, evidence only)
+     - `same-context (theater)` (prompt-simulated within the same turn; must be explicitly labeled)
+
+2. Suspicious coherence
+   AGoT rewards branches that form a clean story; real problems are messy.
+   Rule: if pruning leaves a single surviving branch with no unresolved
+   contradiction, that is a SIGNAL, not a success. Force a contradiction node
+   into the merge: name the observation that fits the surviving story worst,
+   and carry it forward as a first-class open contradiction.
+```
+
+**Machine check**: `R10` (frame-level discriminating test) and `R1b` (live rival with a non-zero prior) in `frame_ledger` make both failure modes visible instead of rhetorical.
 
 ---
 

@@ -1,3 +1,9 @@
+---
+created: 2026-02-15
+last_updated: 2026-12-03
+tags: [protocol, verification, neuro-symbolic, logic, python, grounding]
+---
+
 # Protocol 105: Neuro-Symbolic Verification Loop
 
 > **Purpose**: Bridge the gap between "Intuition" (LLM) and "Ground Truth" (Code) by creating a self-correcting loop for verifiable claims.

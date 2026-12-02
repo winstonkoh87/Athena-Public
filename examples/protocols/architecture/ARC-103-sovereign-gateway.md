@@ -1,3 +1,9 @@
+---
+created: 2026-01-31
+last_updated: 2026-12-03
+tags: [protocol, architecture, gateway, sidecar]
+---
+
 # Architectural Standard: Sovereign Gateway (The Sidecar Pattern)
 
 > **Source**: "Stolen" from OpenClaw (Moltbot) Architecture (2026-01-31).

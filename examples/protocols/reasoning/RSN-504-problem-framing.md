@@ -1,16 +1,17 @@
 ---
 created: 2026-03-04
-last_updated: 2026-08-22
+last_updated: 2026-12-03
 cluster: 15
-epistemic_status: agent-discretion
+epistemic_status: hybrid
 ---
 
 # Protocol 504: Problem Framing (The 55-Minute Discipline & Chief-of-Staff Contract)
 
 > **Status**: ACTIVE  
 > **Priority**: ⭐⭐⭐  
-> **Epistemic Status**: `agent-discretion` (prompt-guided reasoning framework; discretionary heuristic, not automated runtime code)
-> **Principle**: "If I had 60 minutes to solve a problem, I'd spend 55 defining it and 5 solving it." — Einstein  
+> **Epistemic Status**: `hybrid` — stance selection is `agent-discretion`; the Frame Contract (R1-R10), pre-registration, and VOI stop rule are `code-available` when backed by `frame_ledger`.
+> **Principle**: "If I had 60 minutes to solve a problem, I'd spend 55 defining it and 5 solving it."
+> **Provenance (honest)**: this aphorism is **attributed to Einstein without evidence**. It is absent from *The Ultimate Quotable Einstein*; the earliest traceable version (1966) credits "the head of the Industrial Engineering Department of Yale" with a 2/3 vs. 1/3 split, and the first Einstein attribution appears in 1973 with no supporting data (Quote Investigator, 2014). Treat `55/5` as a **prior to be tested per problem** (Gate 6), never as a law.
 
 ---
 
@@ -99,6 +100,22 @@ Stopping Rule (Anti-Regression):
 
 **Output**: Agreed Problem Statement (confirmed by user, not imposed).
 
+### Gate 1b: Rival-Hypothesis Requirement (Anti-Narrative Lock)
+
+> **Rule**: a reframe is not a diagnosis until it has at least one live rival. A single-hypothesis frame is a belief wearing a lab coat.
+
+```text
+Minimum frame shape:
+├─ H1: candidate reframe            prior p1
+├─ H2: literal request as stated    prior p2   (the default answer gets a seat)
+├─ H3: alternative mechanism        prior p3   (capacity, incentives, skill gap, ...)
+└─ priors sum to 1.0, no rival at 0.0
+```
+
+**Falsifier rule**: every hypothesis must state the observation that would **kill** it. A "falsifier" that re-absorbs counter-evidence as confirmation is rejected: self-sealing constructions ("the part is resisting", "any pushback is denial", "of course they would say that") invalidate the frame. This is the difference between a diagnosis and a horoscope, and applies equally to trading and interpersonal analysis.
+
+**Enforcement**: `R1`, `R1b`, `R1c`, `R2`, `R2b` in `frame_ledger`.
+
 ### Gate 2: Constraint Enumeration
 
 ```
@@ -134,7 +151,7 @@ Conflict Detection:
 └─ If irreconcilable → Flag as design constraint, not bug
 ```
 
-### Gate 5: Root Cause Isolation (5 Whys + Inversion)
+### Gate 4: Root Cause Isolation (5 Whys + Inversion)
 
 ```
 Forward Chain (5 Whys):
@@ -158,16 +175,17 @@ Actionable Root Cause Stopping Rule:
 Output: Root Cause Statement + Actionable Root + Solution Space Boundary
 ```
 
-### Gate 6: Problem Statement Lock
+### Gate 5: Problem Statement Lock
 
 ```
 Final Problem Statement (Template):
 
-CONTEXT:  [situation and relevant history]
-PROBLEM:  [root cause, not symptom]
-SCOPE:    [what's in / what's out]
-CONSTRAINTS: [hard only — soft constraints listed as levers]
-SUCCESS:  [measurable exit criteria — how do we know it's solved?]
+CONTEXT:    [situation and relevant history]
+PROBLEM:    [root cause, not symptom]
+SCOPE:      [what's in / what's out]
+CONSTRAINTS:[hard only — soft constraints listed as levers]
+SUCCESS:    [measurable exit criteria — how do we know it's solved?]
+REVIEW:     [date/trigger when outcomes are compared against SUCCESS]
 ANTI-GOALS: [what we explicitly do NOT want to optimize for]
 
 Validation:
@@ -178,6 +196,39 @@ Validation:
 
 If any validation fails → Loop back to Gate 1.
 ```
+
+### Gate 5b: Outcome Pre-Registration (Anti-Vibes Lock)
+
+> Monitoring only works if success criteria are **pre-registered before implementation**. Otherwise "works partially" is vibes, and the pivot-vs-iterate decision gets made by mood.
+
+At lock time:
+
+1. **Log** the locked problem statement (`SUCCESS` + `REVIEW` lines verbatim) via `decision-journal` / `frame_ledger` — this is the pre-registration record.
+2. **At the REVIEW date/trigger**, compare actual outcomes against the pre-registered `SUCCESS` criteria — never against retrospective memory.
+3. **Decision rule** (mechanical, not mood):
+   - Criteria failed AND root-cause diagnosis is falsified -> **PIVOT**: loop back to Gate 1 with the new evidence. The problem statement is dead.
+   - Criteria partially met AND diagnosis still holds -> **ITERATE**: tune the tactical layer only (the evergreen diagnosis does not pivot).
+   - Criteria met -> **CLOSE**: file the outcome for calibration; harvest the pattern if reusable.
+
+> Pivot and iterate are different *diagnoses*, not different intensities. Pivot = the problem statement was wrong. Iterate = the statement holds, the tactic under-performed.
+
+### Gate 6: Anti-Rumination Stop Rule (Value of Information)
+
+> **Rule**: deliberation must out-earn the alternatives, or the verdict is `PROBE` or `EXECUTE` — not `FRAME`. Deep framing on a decision whose output will not change is not rigor; it is expensive reassurance.
+
+```text
+EVI          = P(decision flips | information) * |payoff swing| - cost of the information
+framing_cost = (framing_minutes / 480) * cost_of_delay_per_day
+
+verdict:
+  net EVI <= 0                         -> EXECUTE  (buy no information; commit now)
+  net EVI > 0 but framing_cost kills it -> PROBE    (run the cheap reversible test)
+  otherwise                            -> FRAME    (deliberation is justified)
+```
+
+**Why this gate exists**: an unconditional `11:1` framing ratio cannot distinguish *diagnosis* from *rumination*, and rumination is the failure mode that looks most like diligence. The stop rule makes the trade explicit and prices the delay.
+
+**Enforcement**: `R6` in `frame_ledger`; `R5` caps framing time at the tier budget (`SNIPER` 2 min / `STANDARD` 15 min / `ULTRA` 55 min).
 
 ---
 
@@ -190,6 +241,7 @@ If any validation fails → Loop back to Gate 1.
 | ULTRA (Λ > 30) | 55 min (Gate 0: 10 min) | 5 min | 11:1 |
 
 > The higher the stakes, the more time goes to framing. Never invert this ratio.
+> The ratios above are *caps*, not entitlements: Gate 6 can shorten any frame to zero and replace it with a probe.
 
 ---
 

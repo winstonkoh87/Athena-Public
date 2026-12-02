@@ -1,3 +1,9 @@
+---
+created: 2026-07-01
+last_updated: 2026-12-03
+tags: [protocol, marketing, workflow, efficiency, distribution]
+---
+
 # Protocol 338: Multi-Platform Content Flow
 
 > **Origin**: Reddit (r/DigitalMarketing) - "Solo social media manager handling 6 platforms"

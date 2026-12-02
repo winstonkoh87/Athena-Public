@@ -1,3 +1,9 @@
+---
+created: 2025-12-28
+last_updated: 2026-12-03
+tags: [protocol, context-engineering, automation]
+---
+
 # Content Publication Standard: Context Engineering (The "Cheat Sheet" Theory)
 
 > **Source**: [n8n Reddit Insight]

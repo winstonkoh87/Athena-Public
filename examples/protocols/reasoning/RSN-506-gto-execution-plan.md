@@ -1,6 +1,6 @@
 ---
 created: 2026-03-04
-last_updated: 2026-07-22
+last_updated: 2026-12-03
 cluster: 15
 ---
 
@@ -58,8 +58,10 @@ Sequencing Rule:
 ├─ Score 2-1: Execute LAST (only after maximum information gathered)
 └─ NEVER execute a Score 1 action without explicit validation gate
 
-Exception: If a Score 1 action is on the critical path and has a hard deadline,
-           it must be executed — but with maximum prior validation.
+Exceptions & Constraints:
+├─ DAG Order Beats Reversibility: DAG topological order (Phase 1) strictly takes precedence over reversibility order. You cannot run a Score-5 task before the Score-1 task it depends on.
+├─ Expiry & Deadlines: Some irreversible options expire (deadlines, early-bird pricing, a counterparty's window). Price the expiry into the Phase 0 VOI check. Waiting is not free.
+└─ If a Score 1 action is on the critical path and has a hard deadline, it must be executed — but with maximum prior validation.
 ```
 
 ### Phase 3: Kill Criteria & Contingency
@@ -76,6 +78,9 @@ For each action on the critical path:
 
 Rule: The kill threshold must be defined BEFORE execution begins.
       Defining it during execution invites rationalisation bias.
+
+Enforcement: kill criteria and success criteria are pre-registered in `frame_ledger`.
+Unregistered kill criteria have an observed 0% trigger rate: they were never written down, so they could never fire.
 
 GTO Principle: A plan without kill criteria is a hope, not a strategy.
 ```
@@ -106,6 +111,21 @@ Critical Path:  [A₁ → A₂ → A₄ → A₅]
 Parallel Track: [A₃ runs alongside A₂]
 Resource Bottleneck: [identify]
 ```
+
+---
+
+## Phase 0: VOI Pre-Gate (Should This Plan Exist At All?)
+
+> **Rule**: before sequencing actions, confirm that acting *now* beats buying information. These are the two cheapest reversible moves in the system.
+
+```text
+1. Is the decision reversible?             -> if yes and cheap, ACT (do not plan first)
+2. Does new information change the action? -> if no, ACT (planning is decoration)
+3. Does the cheapest probe exist?          -> if yes and cheaper than the plan, PROBE
+4. Otherwise                               -> SEQUENCE (Phases 1-4)
+```
+
+A GTO plan whose VOI verdict is `EXECUTE` is bureaucracy; ship the reversible action instead.
 
 ---
 
@@ -161,7 +181,8 @@ CONTINGENCY:    [fallback paths]
 - [Protocol 504: Problem Framing](RSN-504-problem-framing.md)
 - [Protocol 505: Graph of Thought](RSN-505-graph-of-thought.md)
 - [Protocol 115: First Principles Deconstruction](../decision/DEC-115-first-principles-deconstruction.md)
-- [Red Team Review](../../skills/research/synthetic-parallel-reasoning/SKILL.md)
+- [Red Team Review (MTA-004)](../meta/MTA-004-red-team-v4-3.md)
+- [Synthetic Parallel Reasoning (DEC-75)](../decision/DEC-75-synthetic-parallel-reasoning.md)
 
 ---
 

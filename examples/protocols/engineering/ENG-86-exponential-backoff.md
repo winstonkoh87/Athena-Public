@@ -1,3 +1,9 @@
+---
+created: 2025-12-01
+last_updated: 2026-12-03
+tags: [protocol, engineering, exponential-backoff, reliability]
+---
+
 # Infrastructure & Continuity Hub: Exponential Backoff (Autonomous Monitoring)
 
 > **Source**: Harvested from `ykdojo/claude-code-tips` (Dec 2025)

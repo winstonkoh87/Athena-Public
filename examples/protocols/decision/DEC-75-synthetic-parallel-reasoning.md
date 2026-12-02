@@ -1,10 +1,11 @@
 ---
 created: 2025-12-15
-last_updated: 2026-07-22
+last_updated: 2026-12-03
 ---
 
 # Protocol 75: Synthetic Parallel Reasoning (v3.0)
 
+> **Extended / Superseded By**: [Protocol 75 v5.0 — Adaptive Graph of Thoughts (AGoT)](./DEC-75-synthetic-parallel-reasoning-v5.md). Retained for static 4-track reference and backwards-compatible links.
 > **Purpose**: True parallel reasoning via concurrent API calls with adversarial convergence gate.
 > **Status**: ACTIVE (Jan 2026)
 > **Version**: 3.0 (True Parallelism)

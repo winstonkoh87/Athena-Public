@@ -1,11 +1,11 @@
 ---
 created: 2026-02-02
-last_updated: 2026-07-22
-version: 4.0
+last_updated: 2026-12-03
+version: 4.1
 origin: "Session 05 (Blackjack Probability Analysis), Session 32 (GTO EEV Formalization), Session 33 (Friedman-Savage Red Team), Session S34 (Multi-Agent EEV Extension)"
 dependencies: ["Law #0", "Law #1", "Protocol 193 (Ergodicity Check)", "Protocol 180 (Utility Function Analysis)", "Protocol 525 (Cross-Domain Weighting)"]
-tags: [decision, utility, risk, gambling, speculation, rationality, gto, eev, limit-point, friedman-savage, prospect-theory, multi-agent, stakeholder, ergodicity]
-note: "Merged from Protocol 330 + Protocol 331 (2026-02-28). Extended with Multi-Agent EEV (2026-03-14)."
+tags: [decision, utility, risk, gambling, speculation, rationality, gto, eev, limit-point, friedman-savage, prospect-theory, multi-agent, stakeholder, ergodicity, bet-taxonomy, kelly, freeroll, short-gamma]
+note: "Merged from Protocol 330 + Protocol 331 (2026-02-28). Extended with Multi-Agent EEV (2026-03-14). Added Five-Type Bet Taxonomy & Three-Pillar Survival Engine (v4.1, 2026-12-03)."
 ---
 
 # Protocol 330: Economic Expected Value (EEV) — Unified Framework
@@ -91,6 +91,8 @@ E(EV) = E(V) + E(U) - E(O) = 0
 - **Left of Limit Point**: EEV > 0 → Rational. Proceed.
 - **At Limit Point**: EEV = 0 → Breakeven. Maximum allowable spend.
 - **Right of Limit Point**: EEV < 0 → Irrational. Wealth destruction.
+
+> **Peak EEV vs. Limit Point (Cadence & Personalization Note)**: Do not confuse **Peak EEV (`max EEV`)** with the **Limit Point (`EEV = 0`)**. For TOTO, Peak EEV remains at **SGD 1 (Ordinary)** or **SGD 7 (System 7)**, where going from `0 -> 1` buys ~90%+ of the dream for `-SGD 0.46` MEV. The Limit Point (`EEV = 0`) is the **breakeven ceiling** and scales with surplus income/net worth and **play cadence**: `SGD 16` is calibrated to a median earner on routine draws (`CS-A`); raising the ceiling to **`SGD 28` (System 8, jumping Group 1 odds 28x to `1 in 499,422`)** can remain rational strictly on **event-only mega draws** (`SGD 10M+` Hong Bao / Cascade, `<= 6x/year`, `SGD 52-77/yr` expected burn) provided losing `SGD 28` triggers complete indifference. Playing `SGD 28` twice weekly (`104x/yr`, `SGD 2,912/yr` outlay) violates the Sorites and Compounding Cost guardrails (§7.2–7.3).
 
 ![EEV Three-Line Model — TOTO CS-A (Limit Point at $16)](eev_three_line_model.png)
 
@@ -544,13 +546,15 @@ To maximize the **E(EV) Curve** over a lifetime, you must solve for **Geometric 
 2. **Subjective Utility must be constrained** to prevent rationalization (Skeptic's Discount).
 3. **Opportunity Cost is often zero** during rest blocks, commuting, or low-energy states.
 4. **Law #1 is non-negotiable.** Even a massively positive E(EV) is rejected if RoR > 5%.
-5. **Sample Size matters.** In +EV systems, P(Profit) increases with $N$. In -EV systems, P(Ruin) increases with $N$.
+5. **Sample Size matters.** In `+EV` systems, `P(Profit)` increases with `N`. In `-EV` systems, `P(Ruin)` increases with `N`.
 6. **MEV alone cannot solve human games.** The Ultimatum Game, lottery purchases, and insurance are all -MEV but +EEV decisions.
 7. **The Limit Point is the operational boundary.** Every dollar past the EEV = 0 intersection is pure wealth destruction.
 8. **UEV peaks instantly.** The derivative dy/dx = 0 occurs at the point of option acquisition, not at higher spend levels.
 9. **Same situation, different correct answer.** EEV depends on WHO is deciding — their net worth, utility curve, ergodicity class, and pain threshold determine the optimal action (CS-E: Deal or No Deal).
 10. **In multi-agent systems, the process IS the product.** A +MEV action executed through a -EEV process destroys more value than it creates (CS-F: Better Call Saul).
 11. **A problem solver that doesn't know the player is solving the wrong problem.** Generic MEV advice is correct for a hypothetical agent with linear utility, infinite replays, and no stakeholder map — i.e., nobody.
+12. **Profitable risk-taking requires three multiplicative pillars.** +EV (engine), Bankroll & Risk Management (chassis), and Volume (multiplier) — if any one is zero or negative, the system fails.
+13. **Distinguish genuine freerolls from fake freerolls.** True Type 3 freerolls have structurally zero downside (bounded only by opportunity cost and multi-agent social obligations); mistaking a Type 1 short-gamma bet with an unobserved 0.1% tail for a freeroll is the classic cause of ruin.
 
 ---
 
@@ -648,6 +652,97 @@ Generic AI systems default to **Level 1** because they:
 3. Treat all humans as interchangeable agents with linear utility → serve the same answer to Elon and the everyday person
 
 > **The Athena Thesis**: A calibrated decision partner with 1,100+ sessions of user context computes Level 2 and Level 3 by default. The coupling data IS the moat — it cannot be replicated with a fresh context window.
+
+---
+
+## 14. The Five-Type Bet Taxonomy & Three-Pillar Survival Engine (v4.1)
+
+> **Added**: 2026-12-03
+> **Scope**: Classifying market, life, and gambling bets by Win Rate x Payoff, MEV vs. EEV, and survival mechanics.
+
+### 14.1 The Three Multiplicative Pillars
+
+Any repeatable risk-taking engine is governed by three multiplicative pillars. If any single pillar is zero or negative, the whole system breaks:
+
+```text
+EV = (p * b) - ((1 - p) * 1)
+Expected Profit = N * EV * Unit_Size
+```
+
+1. **Pillar 1 — Positive Expectancy (`+EV`)**: Raise win probability `p` above fair odds, raise payoff ratio `b` above fair odds, or both. Without `+EV`, volume merely accelerates expected loss.
+2. **Pillar 2 — Bankroll & Risk Management (Ergodicity)**: Size bets at or below `1/3 Kelly` under Law #1 so a normal losing streak cannot trigger ruin before the long run arrives.
+   - *Kelly boundary benchmark*: On a `51/49` coin at `1:1` payoff (`EV = +2.0%`), Full Kelly is `2.0%` of bankroll and the zero-growth ceiling is `4.0%`. Compounding above `4.0%` per flip produces **negative** long-run geometric growth despite positive arithmetic EV.
+3. **Pillar 3 — Volume (`N`)**: Expected profit scales linearly with `N`, whereas random variance scales only with `sqrt(N)`. Thin edges require high repetition to surface from noise:
+   - `51/49` at `1:1` (`EV = +2.0%`): requires `~10,000` trials to reach `2-sigma` (`~97.7%`) profit confidence.
+   - `50/50` at `1.01:1` (`EV = +0.5%`): requires `~161,600` trials to reach `2-sigma` (`~97.7%`) profit confidence.
+
+| Missing Pillar | Resulting Failure Mode |
+|:---|:---|
+| **Missing Pillar 1 (`<= 0` EV)** | Volume guarantees ruin (casino table grind, Martingale progression) |
+| **Missing Pillar 2 (Over-betting)** | `+EV` engine blows up on routine drawdown before `N` materializes |
+| **Missing Pillar 3 (Low `N`)** | Strong theoretical edge remains trapped in variance or starves cashflow |
+
+---
+
+### 14.2 The Five Types of Bets (`Win Rate x Payoff` Matrix)
+
+| Type | Bet Type | Win% | Payoff | MEV / EEV Profile | Core Bottleneck / Trap |
+|:---|:---|:---|:---|:---|:---|
+| **1** | **High WR, Low Payoff** | High | Low | `+MEV` (structured) or `-MEV` (Martingale) | Short-gamma tail risk; hard loss cap is mandatory |
+| **2** | **Low WR, High Payoff** | Low | High | `+MEV` (convexity) or `-MEV / +EEV` (TOTO) | Drawdown endurance (`+MEV`) / Limit Point cap (`-MEV`) |
+| **3** | **100% Win Rate (Freeroll)** | 100% | Any > 0 | `+MEV` (zero structural downside) | Opportunity cost `E(O)` & "Fake 100%" hidden tail trap |
+| **4** | **High WR, High Payoff** | High | High | Massive `+MEV` & `+EEV` | Very low volume (`N`); rare fat pitches only |
+| **5** | **Low WR, Low Payoff** | Low | Low | Deep `-MEV` & `-EEV` (Avoid) | Sucker's bet: no edge AND no phase-transition utility |
+
+#### Type 1 — High Win Rate, Low Payoff (Carry / Scalping / Short-Gamma)
+
+- **Mechanics**: Collect frequent small wins (`p` high, `b` small). This is the lane of market makers, casinos, carry traders, and disciplined intraday scalpers.
+- **`+EV` vs. `-EV` split**: Short-run equity curves look identical.
+  - **`+EV` version**: Hard account/fuse stop + deep war chest + high volume so rare tail losses stay smaller than cumulative edge.
+  - **`-EV` version**: Martingale or uncapped short-gamma risk — prints small wins smoothly until a single tail event erases months of accumulated profit.
+
+#### Type 2 — Low Win Rate, High Payoff (Convexity / Long-Gamma)
+
+- **`+EV` version (Trend-Following, Venture Capital, Asymmetric Swings)**: Bleeds small paper cuts across losing streaks and generates net profit from rare right-tail outliers. The primary bottleneck is psychological endurance — surviving a 10-to-15-loss streak without abandoning the rule set before the outlier arrives.
+- **`-EV` with `+EEV` (`EEV > MEV` — Rational Lottery / Insurance)**: Singapore TOTO carries `~-46%` MEV, yet a `S$1` ticket remains `+EEV` when the stake is utility-invisible (`U(Cost) ~ 0`) and the jackpot represents a Friedman-Savage wealth phase transition.
+  - **Guardrail**: The moment stake size crosses the Limit Point and hurts real utility, `EEV` turns negative and the bet collapses into Type 5.
+
+#### Type 3 — 100% Win Rate (Genuine Freeroll vs. Fake Freeroll)
+
+- **Genuine Freeroll**: Structural downside is literally zero because another party underwrites the cost or the floor is contractually locked — for example, hosted/comped meals and events, zero-buy-in poker freerolls, risk-free promotional arbitrage, zero-cost asymmetric career/network shots, or sovereign T-bills held to maturity.
+  - **EEV check**: Even when financial downside is zero, evaluate **Opportunity Cost `E(O)`** (time spent) and **Level 3 Multi-Agent EEV** (implicit social obligations, reputation, or relationship strings attached to a "free" lunch).
+- **The "Fake Freeroll" Trap**: Most historic financial blowups (LTCM, currency-peg carry trades, "risk-free" 20% DeFi yield) happen when operators mistake a **Type 1 short-gamma bet with an unobserved `0.1%` nuclear tail** for a Type 3 freeroll — and bet the entire bankroll.
+  - **Rule**: Treat a bet as Type 3 only when loss is *structurally impossible*, never merely *historically unobserved*.
+
+#### Type 4 — High Win Rate, High Payoff (Rare Asymmetric Structural Dislocations)
+
+- **Mechanics**: Forced institutional action or broken macro constraints create both high probability and large payoff skew.
+- **Canonical Example**: George Soros and Stanley Druckenmiller shorting unsustainable currency pegs that violated the **Monetary Trilemma** (GBP in 1992, Thai Baht in 1997), where central bank reserve depletion made devaluation high-probability with asymmetric multi-R upside.
+- **Kelly Sizing Benchmarks**:
+  - `90%` WR at `1:1` payoff -> `EV = +80%`, Full Kelly = `80%`, **`1/3 Kelly = 26.7%` of bankroll**.
+  - `50%` WR at `5:1` payoff -> `EV = +200%`, Full Kelly = `40%`, **`1/3 Kelly = 13.3%` of bankroll**.
+- **Pillar 3 Constraint**: Volume (`N`) is near zero. You cannot build monthly cashflow waiting for Type 4 setups; generate compounding baseline returns in Type 1 or Type 2 while preserving dry powder to swing concentrated (`<= 1/3 Kelly`) when a genuine Type 4 dislocation appears.
+
+#### Type 5 — Low Win Rate, Low Payoff (Sucker's Bet — Always Avoid)
+
+- **Mechanics**: Deep negative MEV paired with capped or insufficient upside, so neither MEV nor EEV (`U(phase transition)`) can justify the risk.
+- **Examples**:
+  - **High-edge casino side bets**: EZ Baccarat Dragon 7 (`7.61%` house edge), Panda 8 (`10.18%` house edge), and Tie (`14.36%` house edge).
+  - **Retail mystery packs**: Third-party Pokemon mystery boxes/packs priced at a `30%-60%` markup over expected contents, clearing slow-moving seller inventory with capped top-end chase value.
+- **The Creator / House Inversion**: Type 5 products often appear exciting on YouTube or livestreams because the counterparty has flipped the bet type. For the retail buyer, a mystery pack or casino side-bet hunt is **Type 5 (`-MEV`, `-EEV`)**. For the seller (pack markup) or content creator (AdSense CPMs, sponsorships, affiliate codes exceeding table/pack losses), the exact same event is **Type 1 — they are the house**.
+
+---
+
+### 14.3 Mapping the Five Types to the Three Pillars
+
+| Type | Pillar 1 (`+EV`) | Pillar 2 (Sizing / Survival) | Pillar 3 (Volume) | EEV Verdict |
+|:---|:---|:---|:---|:---|
+| **1. High WR, Low Payoff** | Small `+EV` edge (or `-EV` trap) | **Critical** — hard stop/fuse + `<= 1/3 Kelly` | High `N` required | **Proceed only with capped tail risk** |
+| **2. Low WR, High Payoff (`+EV`)** | Positive via right-tail outliers | Small unit size to survive long cold streaks | Moderate-to-high `N` | **Proceed if psychology endures drawdown** |
+| **2b. Low WR, High Payoff (`-EV`)** | Negative MEV (TOTO, insurance) | Strictly below Limit Point (utility-invisible) | Low `N` (`1` ticket/draw) | **Proceed only while `EEV > 0`** |
+| **3. 100% WR (Genuine Freeroll)** | Positive (zero financial loss) | Unlimited financial sizing; guard `E(O)` & social strings | Opportunistic | **Take every genuine freeroll; verify no hidden tail** |
+| **4. High WR, High Payoff** | Massive `+EV` | Concentrated `1/3 Kelly` (`13%-27%` examples) | Very low `N` (rare) | **Swing heavy when confirmed; do not force volume** |
+| **5. Low WR, Low Payoff** | Deep `-EV` | Zero allocation | Zero `N` | **Hard Avoid (do not be the creator's liquidity)** |
 
 ---
 

@@ -1,3 +1,9 @@
+---
+created: 2025-12-01
+last_updated: 2026-12-03
+tags: [protocol, tdd, testing, development, workflow]
+---
+
 # Development Execution Standard: Test-Driven Development Workflow
 
 > **Status**: ACTIVE  

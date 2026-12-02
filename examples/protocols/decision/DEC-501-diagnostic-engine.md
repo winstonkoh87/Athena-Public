@@ -1,3 +1,9 @@
+---
+created: 2026-02-28
+last_updated: 2026-12-03
+tags: [protocol, decision, diagnosis, premise-audit, base-rate, upstream]
+---
+
 # Protocol 501: Diagnostic Engine (The Upstream Solver)
 
 > **Created**: 2026-02-28
