@@ -1,7 +1,7 @@
 # Athena Spec Sheet
 
 > **Version**: v10.0.6
-> **Date**: 17 October 2026
+> **Date**: 3 December 2026
 > **Architect**: Winston Koh
 > **Status**: Production (2,100+ sessions)
 
@@ -15,7 +15,7 @@
 |-----------|-------|
 | **Type** | Local-first memory, decision engine, and governance harness for AI agents |
 | **License** | MIT |
-| **Runtime** | Python 3.13+ |
+| **Runtime** | Python 3.10–3.14 |
 | **Primary Storage** | Markdown files (Git-versioned) |
 | **Secondary Storage** | Supabase + pgvector (cloud backup + semantic search) |
 | **Fallback Storage** | SQLite FTS5 / LanceDB (offline mode) |
@@ -107,7 +107,7 @@ tags: [memory, search, mcp]
 
 ## 5. API Surface (MCP Servers)
 
-19 Athena tools + 2 resources (`src/athena/mcp_server.py`) plus 5 DuckDB SQL tools (`src/athena/duckdb_mcp_server.py`) via Model Context Protocol.
+20 Athena tools + 2 resources (`src/athena/mcp_server.py`) plus 5 DuckDB SQL tools (`src/athena/duckdb_mcp_server.py`) via Model Context Protocol.
 
 | Tool | Permission | Latency |
 |------|-----------|---------|
@@ -124,6 +124,7 @@ tags: [memory, search, mcp]
 | `frame_validate` | read | < 50ms |
 | `frame_resolve` | write | < 50ms |
 | `frame_status` | read | < 50ms |
+| `calibration_status` | read | < 50ms |
 | `decision_screen` | read | < 50ms |
 | `context_gate` | read | < 50ms (cache hit) / 3–8s (uncached) |
 | `meta_awareness_check` | read | < 50ms |
@@ -156,13 +157,14 @@ Query → [Semantic Search (pgvector)]       ──┘
 
 | Layer | Technology |
 |-------|-----------|
-| **Language** | Python 3.13 |
-| **Embeddings** | Google gemini-embedding-001 (3072d) |
-| **Vector DB** | Supabase + pgvector (IVFFlat index) |
-| **Graph** | ~~Microsoft GraphRAG~~ — REMOVED in S435 (6 June 2026) |
-| **Packaging** | pyproject.toml (PEP 621) |
-| **Version Control** | Git |
-| **CI/CD** | None (single-user local tool) |
+| **Language** | Python 3.10–3.14 |
+| **MCP Runtime** | FastMCP (`>=2.14.0`, stdio / SSE) + DuckDB MCP server |
+| **Models & Embeddings** | `google-genai` (Gemini 4 Neon / Hydrogen, `gemini-3.8-flash`) + `gemini-embedding-001` (3072d) |
+| **Local Indexing & Rerank** | SQLite FTS5 + ONNX Runtime (`bge-reranker` mini-batch) + DuckDB (`>=1.0.0`) |
+| **Vector DB (Optional Cloud)** | Supabase + pgvector (IVFFlat index) |
+| **Web & Document Optional Extras** | Scrapling (`>=0.5.2`, `.[web]`) + MarkItDown (`>=0.1.5`, `.[ingest]`) + `python-docx` |
+| **Packaging** | Hatchling (`pyproject.toml`, PEP 621) |
+| **CI/CD & Quality** | GitHub Actions (Python 3.11–3.13 matrix, Ruff, Mypy, Pytest, Gitleaks, Privacy Scan, Link/Drift Gates) |
 | **Hosting** | Local machine (primary), GitHub (remote backup) |
 
 ---
@@ -185,7 +187,7 @@ Query → [Semantic Search (pgvector)]       ──┘
 
 | Metric | Target | Actual |
 |--------|--------|--------|
-| Boot time | < 2 min | **~1m 45s (1–2 min)** |
+| Boot time | < 1.0s (MinMax v2.2 1-wave) | **< 1.0s via `scripts/boot_status.py --bundle`** |
 | Search latency | < 500ms (cached) | **< 50ms (cached) / 3–8s (uncached pgvector)** |
 | Context injection | < 20K tokens (10% ECL) | **~10K tokens** |
 | Quicksave overhead | < 500ms | **< 100ms** |

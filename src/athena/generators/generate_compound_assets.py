@@ -18,6 +18,7 @@ load_dotenv()
 # Configure Gemini
 api_key = os.environ.get("GOOGLE_API_KEY")
 client = genai.Client(api_key=api_key)
+DEFAULT_MODEL = os.getenv("ATHENA_FAST_MODEL", "gemini-3.8-flash")
 
 WORKSPACE = Path(__file__).resolve().parent.parent.parent
 CACHE_DIR = WORKSPACE / ".context" / "cache"
@@ -72,7 +73,7 @@ def generate_protocol_summaries():
 
         try:
             response = client.models.generate_content(
-                model="gemini-3-flash-preview",
+                model=DEFAULT_MODEL,
                 contents=f"""
 Summarize this protocol in exactly 150 words. Focus on:
 1. Core purpose (1 sentence)
@@ -111,7 +112,7 @@ def generate_session_tldrs():
 
         try:
             response = client.models.generate_content(
-                model="gemini-3-flash-preview",
+                model=DEFAULT_MODEL,
                 contents=f"""
 Create a TL;DR for this session in exactly 100 words:
 1. Main topic/goal
@@ -160,7 +161,7 @@ def refresh_entity_extraction():
 
         try:
             response = client.models.generate_content(
-                model="gemini-3-flash-preview",
+                model=DEFAULT_MODEL,
                 contents=f"""
 Extract key entities from this document. Return JSON array with:
 {{"name": "entity name", "type": "person|concept|protocol|framework|metric", "description": "one-line description"}}
@@ -212,7 +213,7 @@ def generate_stealable_prompts():
 
         try:
             response = client.models.generate_content(
-                model="gemini-3-flash-preview",
+                model=DEFAULT_MODEL,
                 contents=f"""
 Convert this workflow into a "stealable prompt" — a standalone system instruction that could be copy-pasted into any AI to replicate this behavior.
 
@@ -239,7 +240,7 @@ Workflow:
 if __name__ == "__main__":
     print("=" * 60)
     print("⚡ COMPOUND ASSET GENERATOR")
-    print("   Model: gemini-3-flash-preview")
+    print(f"   Model: {DEFAULT_MODEL}")
     print("   Budget: 19 API calls")
     print(f"   Time: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
     print("=" * 60)

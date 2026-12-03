@@ -25,6 +25,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
@@ -75,6 +76,13 @@ cloud = [
 mcp = [
     "fastmcp>=2.14.0",
     "duckdb>=1.0.0"
+]
+web = [
+    "scrapling[fetchers]>=0.5.2",
+    "markdownify>=1.2.4"
+]
+ingest = [
+    "markitdown>=0.1.5"
 ]
 rerank = [
     "sentence-transformers>=2.2.0",

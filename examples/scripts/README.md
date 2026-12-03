@@ -31,7 +31,7 @@ python3 examples/scripts/worktree_manager.py clean-all
 ## Dependencies
 
 - Python 3.10+
-- `google-generativeai` (`pip install google-generativeai`)
+- `google-genai` (`pip install google-genai`)
 - `python-dotenv` (`pip install python-dotenv`)
 - A `GOOGLE_API_KEY` in your environment.
 

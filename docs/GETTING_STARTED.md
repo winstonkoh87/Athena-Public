@@ -6,7 +6,7 @@ tracks:
 
 # Getting Started
 
-> **Last Updated**: 22 July 2026
+> **Last Updated**: 3 December 2026
 
 > Build your own AI assistant in 5 minutes
 
@@ -14,7 +14,7 @@ tracks:
 
 ## Prerequisites
 
-- **Python 3.10+** installed
+- **Python 3.10–3.14** installed (`3.12` recommended for full optional extras)
 - **Terminal access** (macOS Terminal, Windows PowerShell, or Linux)
 - **Git** installed ([download here](https://git-scm.com/))
 - **An agentic AI IDE** — [Google Antigravity](https://antigravity.google/), [Cursor](https://cursor.sh/), [Kilo Code](https://kilocode.ai/), [Roo Code](https://roocode.com/), [OpenCode](https://opencode.ai/), or similar
@@ -28,16 +28,19 @@ tracks:
 git clone https://github.com/winstonkoh87/Athena-Public.git
 cd Athena-Public
 
-# Create a virtual environment (recommended)
+# Create a virtual environment (recommended; `uv venv` also works as a fast drop-in)
 python3 -m venv .venv
 source .venv/bin/activate   # macOS / Linux
 # .venv\Scripts\activate    # Windows
 
-# Lightweight install (~30 seconds)
-pip install -e .
+# Lightweight local install (~30 seconds)
+pip install -e ".[local]"
 
-# OR full install with vector search (~5-10 min)
+# OR full install with cloud sync + cross-encoder reranking
 # pip install -e ".[full]"
+
+# Optional extras: web acquisition (Scrapling) & document ingestion (MarkItDown)
+# pip install -e ".[web,ingest]"
 ```
 
 > [!IMPORTANT]

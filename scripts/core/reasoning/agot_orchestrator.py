@@ -47,7 +47,7 @@ load_dotenv()
 # Configuration
 # ─────────────────────────────────────────────────────────────────────────────
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = os.getenv("ATHENA_FAST_MODEL", "gemini-3.8-flash")
 MAX_OUTPUT_TOKENS = 8192
 
 # AGoT configuration presets by complexity tier

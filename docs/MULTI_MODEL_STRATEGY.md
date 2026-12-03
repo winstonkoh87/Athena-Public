@@ -1,6 +1,6 @@
 # Multi-Model Strategy Guide
 
-> **Last Updated**: 22 July 2026
+> **Last Updated**: 3 December 2026
 
 Athena is model-agnostic — your memory, protocols, and governance persist across any LLM. This means you can use **different models for different tasks** and get the best of each.
 
@@ -14,8 +14,8 @@ Athena is **free and open source**. You only pay for your AI subscription. But t
 
 | Plan | Cost | What You Get |
 |:-----|:-----|:-------------|
-| Claude Pro / Google AI Pro | ~$20/mo | Full access to frontier models. Best value for most users. |
-| Claude Max / Google AI Ultra | $200–250/mo | Extended usage limits for power users (8+ hrs/day). |
+| Claude Pro / Google AI Pro | ~USD 20/mo | Full access to frontier models. Best value for most users. |
+| Claude Max / Google AI Ultra | USD 200–250/mo | Extended usage limits for power users (8+ hrs/day). |
 
 > [!IMPORTANT]
 > **This is a long-term investment, not a cost.** Frontier models dramatically increase your output quality and consistency. Athena's protocols — governance, reasoning depth, structured workflows — are designed for models that can follow complex multi-step instructions. Smaller/free models may struggle to follow them consistently.
@@ -24,13 +24,14 @@ Athena is **free and open source**. You only pay for your AI subscription. But t
 
 | Model | Strengths | Best Used For |
 |:------|:---------|:-------------|
-| **Claude Fable 5** | Deep reasoning, code quality, nuanced analysis | Coding, architecture, verification |
-| **Gemini 3.1 Pro** | Broad knowledge, fast synthesis, strong planning | General work, research, planning |
-| **Gemini 3 Flash** | Speed, low cost | Session management (`/start`, `/end`), quick lookups |
-| **GPT-5.6 Sol** | Alternative perspective, good at creative tasks | Trilateral tiebreaker, creative work |
+| **Gemini 4 Neon** | Unified 1M context, 95% implicit KV caching, strong planning | Primary planning, strategy, and coding orchestration |
+| **Gemini 4 Carbon** | Maximum reasoning depth across unified 1M window | High-stakes architecture proofs and deep synthesis |
+| **Claude Fable 5** | Deep reasoning, code quality, nuanced analysis | Coding, verification, and cross-model review |
+| **Gemini 4 Hydrogen / Gemini 3.8 Flash** | Fast execution, low latency and cost | Subagent builds, `/start`, `/end`, and batch triage |
+| **GPT-5.6 Sol** | Alternative perspective, strong reasoning | Trilateral tiebreaker and independent audits |
 
 > [!TIP]
-> **The cheapest path to full Athena capability is a single $20/mo subscription** (Claude Pro or Google AI Pro). You don't need multiple subscriptions — one frontier model handles everything. Multiple subs unlock the trilateral feedback loop for high-stakes decisions.
+> **The cheapest path to full Athena capability is a single USD 20/mo subscription** (Claude Pro or Google AI Pro). You don't need multiple subscriptions — one frontier model handles everything. Multiple subs unlock the trilateral feedback loop for high-stakes decisions.
 
 ---
 
@@ -95,20 +96,19 @@ By routing only the high-value 40% to Frontier models, you can cut effective cos
 
 ## Model Switching in Practice
 
-### In Antigravity / Multi-Model IDEs
+### Two-Preset Tab Routing (Preserving 95% Implicit KV Cache)
 
-Most modern agentic IDEs let you switch models mid-session:
+Modern models (such as Gemini 4) use implicit prompt caching across turns in a single tab. Switching models *mid-tab* invalidates the prefix cache and forces a full re-read. Instead, split at tab creation:
 
-1. **Start your session** with a Fast model (`/start`, boot scripts)
-2. **Switch to Frontier** when you hit complex work (coding, architecture, analysis)
-3. **Switch back to Strong/Fast** for routine tasks (formatting, file ops, simple Q&A)
-4. **End your session** with Fast (`/end`, shutdown scripts)
+1. **Build / Code Tabs**: Use a Planner+Executor preset (e.g., **Gemini 4 Neon** planning + **Gemini 4 Hydrogen** / **Claude Fable 5** execution) for multi-file edits and architecture.
+2. **Q&A / Strategy Tabs**: Keep one fast/strong model for the entire tab without mid-session switching.
+3. **End-of-Session Hooks (`/end`)**: Rely on deterministic local Python (`shutdown.py`, `boot_status.py --bundle`) rather than burning frontier reasoning tokens on bookkeeping.
 
 ### Cross-IDE Validation
 
 For the trilateral loop, you can also use different IDEs entirely:
 
-1. **Primary IDE** (e.g., Antigravity with Gemini 3.1 Pro) — first opinion
+1. **Primary IDE** (e.g., Antigravity with Gemini 4 Neon) — first opinion
 2. **Secondary IDE** (e.g., Claude Code with Opus) — second opinion
 3. **Tiebreaker** (e.g., ChatGPT, Copilot) — third opinion if needed
 
@@ -131,10 +131,10 @@ Athena's Markdown-based memory means all three IDEs can read the same context.
 ## Quick Reference Card
 
 ```
-/start, /end, /save       →  ⚡ Fast (Gemini Flash)
-Coding, web dev, apps      →  🔥 Frontier (Claude Opus / Gemini 3.1 Pro)
+/start, /end, /save       →  ⚡ Fast (Gemini 3.8 Flash / Hydrogen)
+Coding, web dev, apps      →  🔥 Frontier (Claude Opus / Gemini 4 Neon)
 Planning, architecture     →  🔥 Frontier (never Fast)
-General chat, Q&A          →  🧠 Strong (Gemini 3.1 Pro), toggle Frontier for depth
+General chat, Q&A          →  🧠 Strong (Gemini 4 Neon Medium), toggle High/Carbon for depth
 Research, deep analysis    →  🔥 Frontier
 Verification, code review  →  🔥 Frontier (DIFFERENT model than author)
 Conflict resolution        →  🌐 Trilateral Loop (3rd model as tiebreaker)

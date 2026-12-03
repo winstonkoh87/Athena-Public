@@ -33,7 +33,7 @@ from google.genai import types
 load_dotenv()
 
 # --- Configuration ---
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = os.getenv("ATHENA_FAST_MODEL", "gemini-3.8-flash")
 MAX_ITERATIONS = 3
 CONVERGENCE_THRESHOLD = 85
 MAX_OUTPUT_TOKENS = 8192

@@ -20,12 +20,12 @@ description: >
 # Model Configuration
 # ---------------------------------------------------------------------------
 model:
-  # gemini-3.1-pro is the GA flagship; bump to gemini-3.5-pro once it exits
-  # enterprise preview (GA slipped to July 2026) — IDs here must resolve today.
-  preferred: "gemini:gemini-3.1-pro"
+  # gemini-4-neon is the Pareto-optimal unified-1M flagship; hydrogen handles fast execution.
+  preferred: "gemini:gemini-4-neon"
   fallback:
     - "anthropic:claude-fable-5"
     - "openai:gpt-5.6-sol"
+    - "gemini:gemini-4-hydrogen"
   constraints:
     temperature: 0.7
     max_tokens: 8192
@@ -98,7 +98,7 @@ memory:
 # Runtime
 # ---------------------------------------------------------------------------
 runtime:
-  boot_tokens: 3600 # MinMax v2.0 target boot size
+  boot_tokens: 3600 # MinMax v2.2 target boot size
   boot_command: "/start"
   shutdown_command: "/end"
   max_turns: 50

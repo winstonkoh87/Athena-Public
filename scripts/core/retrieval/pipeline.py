@@ -182,7 +182,7 @@ class RRFPipeline:
             """
 
             response = _client.models.generate_content(
-                model="gemini-1.5-flash",
+                model=os.getenv("ATHENA_FAST_MODEL", "gemini-3.8-flash"),
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",

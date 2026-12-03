@@ -1,7 +1,7 @@
 # ==============================================================================
 # Athena-Public — Local-First Cognitive Infrastructure & Agent Governance
 # ==============================================================================
-.PHONY: help install install-dev test test-fast test-cov lint typecheck privacy-check check-all clean
+.PHONY: help install install-dev test test-fast test-cov lint format typecheck privacy-check check-all clean
 
 PYTHON ?= python3
 
@@ -13,6 +13,7 @@ help:
 	@echo "  make test-fast       Run core fast unit tests"
 	@echo "  make test-cov        Run test suite with test coverage reporting"
 	@echo "  make lint            Run ruff code linter across source, scripts, and tests"
+	@echo "  make format          Run ruff formatter across source, scripts, and tests"
 	@echo "  make typecheck       Run mypy static type checking"
 	@echo "  make privacy-check   Run privacy scan against blocklist and PII patterns"
 	@echo "  make check-all       Run all verification gates (lint, typecheck, privacy, test)"
@@ -39,6 +40,9 @@ test-cov:
 lint:
 	ruff check src/ scripts/ tests/
 	ruff check examples/ --select F821,F822,F823,E9
+
+format:
+	ruff format src/ scripts/ tests/
 
 typecheck:
 	mypy src/athena/ --ignore-missing-imports --no-error-summary

@@ -4,16 +4,17 @@
 # Build:  docker build -f docker/Dockerfile.sandbox -t athena-sandbox .
 # Usage:  docker run --rm --read-only --network none athena-sandbox python3 /workspace/script.py
 
-FROM python:3.12-alpine
+FROM python:3.12-slim
 
 # Security: Non-root user
-RUN adduser -D -u 1000 athena
+RUN useradd -m -u 1000 athena
 
-# Minimal packages for common data science tasks
+# Minimal packages for common data science tasks (manylinux wheels on slim)
 RUN pip install --no-cache-dir \
-    requests \
+    httpx \
     numpy \
-    pandas
+    pandas \
+    duckdb
 
 # Working directory
 WORKDIR /workspace

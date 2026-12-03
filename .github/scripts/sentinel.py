@@ -58,6 +58,9 @@ MAX_FILES_AUTO = 5
 # ---------------------------------------------------------------------------
 
 
+SENTINEL_MODEL = os.getenv("ATHENA_SENTINEL_MODEL", "gemini-3.8-flash")
+
+
 def call_gemini(prompt: str) -> str:
     """Call Gemini API via google-genai or fall back to REST."""
     api_key = os.getenv("GOOGLE_API_KEY", "")
@@ -71,7 +74,7 @@ def call_gemini(prompt: str) -> str:
 
         _client = genai.Client(api_key=api_key)
         response = _client.models.generate_content(
-            model="gemini-2.0-flash",
+            model=SENTINEL_MODEL,
             contents=prompt,
         )
         return response.text.strip()
@@ -81,7 +84,7 @@ def call_gemini(prompt: str) -> str:
         import urllib.error
 
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{SENTINEL_MODEL}:generateContent?key={api_key}"
             body = json.dumps(
                 {
                     "contents": [{"parts": [{"text": prompt}]}],

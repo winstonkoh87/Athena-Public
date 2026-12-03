@@ -1,6 +1,6 @@
 {
     "name": "Athena Sovereign Agent",
-    "image": "mcr.microsoft.com/devcontainers/python:3.11",
+    "image": "mcr.microsoft.com/devcontainers/python:3.12",
     "features": {
         "ghcr.io/devcontainers/features/github-cli:1": {},
         "ghcr.io/devcontainers/features/git:1": {}
@@ -22,6 +22,6 @@
             }
         }
     },
-    "postCreateCommand": "pip install -e '.[local]' && python3 scripts/boot_status.py",
+    "postCreateCommand": "pip install -e '.[local]' && python3 scripts/boot_status.py --bundle",
     "remoteUser": "vscode"
 }

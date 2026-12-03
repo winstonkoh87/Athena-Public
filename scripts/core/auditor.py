@@ -195,7 +195,7 @@ Be adversarial. Find the flaws. Do not rubber-stamp.
                 model_name = (
                     auditor_name
                     if "gemini" in auditor_name
-                    else "gemini-1.5-flash"
+                    else os.getenv("ATHENA_FAST_MODEL", "gemini-3.8-flash")
                 )
 
                 prompt = self.create_auditor_prompt(request)
