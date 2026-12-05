@@ -1,6 +1,6 @@
 ---
 created: 2026-02-12
-last_updated: 2026-12-02
+last_updated: 2026-12-05
 tags: #references #apa #academic #citations
 ---
 
@@ -10,7 +10,7 @@ tags: #references #apa #academic #citations
 >
 > **Why this exists**: Athena synthesizes concepts from cognitive psychology, microeconomics, game theory, adversarial wargaming, intelligence analysis & OSINT, AI/ML research, and decision science. This reference list ensures every claim is traceable to its source — not opinion.
 >
-> **Verification policy**: AI-assembled citations are a known fabrication risk. Every DOI and arXiv URL in this file was programmatically verified against the Crossref API (`citation_verifier.py`) and live `arxiv.org/abs` checks on **2 December 2026** — **55/55 DOIs and 42/42 arXiv URLs resolved cleanly, 0 failures**. New citations are not added without passing the same check.
+> **Verification policy**: AI-assembled citations are a known fabrication risk. Every DOI and arXiv URL in this file was programmatically verified against the Crossref API (`citation_verifier.py`) and live `arxiv.org/abs` checks on **5 December 2026** — **61/61 DOIs and 45/45 arXiv URLs resolved cleanly, 0 failures**. New citations are not added without passing the same check.
 
 ---
 
@@ -19,6 +19,10 @@ tags: #references #apa #academic #citations
 Ariely, D. (2008). *Predictably irrational: The hidden forces that shape our decisions*. HarperCollins.
 
 Cohen, J. (1988). *Statistical power analysis for the behavioral sciences* (2nd ed.). Lawrence Erlbaum Associates.
+
+Festinger, L. (1957). *A theory of cognitive dissonance*. Row, Peterson and Company.
+
+> **Note**: Original 1957 publisher was Row, Peterson (Stanford University Press reissued from 1962 onward). Grounds Athena's dissonance diagnostics and crisis thresholds (`PSY-82`, `SAF-170`).
 
 Gigerenzer, G., & Goldstein, D. G. (1996). Reasoning the fast and frugal way: Models of bounded rationality. *Psychological Review, 103*(4), 650–669. <https://doi.org/10.1037/0033-295X.103.4.650>
 
@@ -48,15 +52,35 @@ Tversky, A., & Kahneman, D. (1974). Judgment under uncertainty: Heuristics and b
 
 ## Microeconomics & Decision Theory
 
+Bailey, D. H., & López de Prado, M. (2012). The Sharpe ratio efficient frontier. *The Journal of Risk, 15*(2), 3–44. <https://doi.org/10.21314/jor.2012.255>
+
+> **Note**: Introduces the Probabilistic Sharpe Ratio (PSR) and Minimum Track Record Length (MinTRL) accounting for skewness and excess kurtosis in non-normal return distributions. Grounds non-normal sample-size inflation gates in `TRD-367`.
+
+Bailey, D. H., & López de Prado, M. (2014). The deflated Sharpe ratio: Correcting for selection bias, backtest overfitting, and non-normality. *The Journal of Portfolio Management, 40*(5), 94–107. <https://doi.org/10.3905/jpm.2014.40.5.094>
+
+> **Note**: Extends PSR to adjust for multiple-testing selection bias across M strategy trials (Deflated Sharpe Ratio, DSR). Grounds parameter-sweep overfitting audits across Athena's trading risk stack.
+
 Belton, V., & Stewart, T. J. (2002). *Multiple criteria decision analysis: An integrated approach*. Springer. <https://doi.org/10.1007/978-1-4615-1495-4>
+
+Bengen, W. P. (1994). Determining withdrawal rates using historical data. *Journal of Financial Planning, 7*(4), 171–180.
+
+> **Note**: Originator of the 4% safe withdrawal rate ("SAFEMAX") later corroborated by Cooley, Hubbard, & Walz (1998).
 
 Bernoulli, D. (1738). Specimen theoriae novae de mensura sortis [Exposition of a new theory on the measurement of risk]. *Commentarii Academiae Scientiarum Imperialis Petropolitanae, 5*, 175–192. [English translation: *Econometrica, 22*(1), 23–36, 1954]
 
 > **Note**: Bernoulli's 1738 paper is the origin of *expected utility theory*. He demonstrated that the subjective value of wealth is logarithmic (concave), not linear — resolving the St. Petersburg Paradox. This foundation underlies every utility-based decision framework in the Athena protocol library, including Protocol 330 (EEV).
 
+Coase, R. H. (1937). The nature of the firm. *Economica, 4*(16), 386–405. <https://doi.org/10.1111/j.1468-0335.1937.tb00002.x>
+
+> **Note**: Established transaction and internal coordination costs as the economic determinant of firm boundaries — the baseline inverted by solo AI-augmented ("bionic") production economics.
+
 Condorcet, M. de. (1785). *Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix* [Essay on the application of analysis to the probability of majority decisions]. Imprimerie Royale.
 
 > **Note**: Introduced pairwise majority-voting social choice (the Condorcet criterion). Grounds Gate 4 of Protocol 106's catalog procurement pipeline (head-to-head round-robin tournaments across MCDA finalists) and serves as the baseline contrasted against Reciprocal Rank Fusion in Cormack et al. (2009).
+
+Cooley, P. L., Hubbard, C. M., & Walz, D. T. (1998). Retirement savings: Choosing a withdrawal rate that is sustainable. *AAII Journal, 20*(2), 16–21.
+
+> **Note**: The "Trinity Study", empirically confirming Bengen's (1994) sustainable withdrawal bounds across multi-asset portfolios.
 
 Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation, 6*(2), 182–197. <https://doi.org/10.1109/4235.996017>
 
@@ -68,6 +92,18 @@ Friedman, M., & Savage, L. J. (1948). The utility analysis of choices involving 
 
 > **Note**: Friedman & Savage proposed a double-inflection utility function — concave at low and high wealth, convex in between — to explain why people simultaneously buy insurance (risk-averse) and lottery tickets (risk-seeking). This is the theoretical foundation of Protocol 330's Economic Expected Value (EEV) framework.
 
+Goodhart, C. A. E. (1975). Problems of monetary management: The U.K. experience. In *Papers in monetary economics* (Vol. 1). Reserve Bank of Australia.
+
+> **Note**: Original formulation of Goodhart's Law ("any observed statistical regularity will tend to collapse once pressure is placed upon it for control purposes"), later restated concisely by Strathern (1997). Grounds Athena's holdout evaluation discipline and proxy-metric red-team checks (`docs/BENCHMARKS.md`).
+
+Hanley, J. A., & Lippman-Hand, A. (1983). If nothing goes wrong, is everything all right? Interpreting zero numerators. *JAMA, 249*(13), 1743–1745. <https://doi.org/10.1001/jama.1983.03330370053031>
+
+> **Note**: Formalized the "Rule of Three": observing zero adverse events in N trials still implies an upper 95% confidence bound on true event probability of approximately `3/N`. Grounds Protocol 500's Law #1 finite-sample ruin-gate discipline (treating literal `0.00%` observed ruin in finite draws as a sample-size artifact rather than proof of zero hazard).
+
+Hirschman, A. O. (1970). *Exit, voice, and loyalty: Responses to decline in firms, organizations, and states*. Harvard University Press.
+
+> **Note**: Canonical taxonomy contrasting economic exit (leaving a deteriorating relationship or vendor) with political voice (negotiating repair) — grounding Athena's bounded "Exit Over Voice" heuristic for SLA breaches and zero-capacity counterparties.
+
 Kelly, J. L., Jr. (1956). A new interpretation of information rate. *Bell System Technical Journal, 35*(4), 917–926. <https://doi.org/10.1002/j.1538-7305.1956.tb03809.x>
 
 MacLean, L. C., Thorp, E. O., & Ziemba, W. T. (Eds.). (2011). *The Kelly capital growth investment criterion: Theory and practice* (World Scientific Handbook in Financial Economics Series, Vol. 3). World Scientific Publishing. <https://doi.org/10.1142/7598>
@@ -78,15 +114,23 @@ Mas-Colell, A., Whinston, M. D., & Green, J. R. (1995). *Microeconomic theory*. 
 
 Nelson, P. (1970). Information and consumer behavior. *Journal of Political Economy, 78*(2), 311–329. <https://doi.org/10.1086/259630>
 
-> **Note**: Nelson's distinction between *search goods* (quality assessable before purchase) and *experience goods* (quality assessable only through use) explains why [Why Athena](WHY_ATHENA.md#the-honest-test) and [What's Enforced in Code](../README.md#whats-enforced-in-code-vs-by-prompt) prescribe a personal trial rather than claiming spec-sheet superiority: compounding personalization is an experience good by construction — its value is a function of *your* accumulated context, which cannot exist before you use it.
+> **Note**: Nelson's distinction between *search goods* (quality assessable before purchase) and *experience goods* (quality assessable only through use) explains why [The Athena Manifesto](MANIFESTO.md) and [What's Enforced in Code](../README.md#whats-enforced-in-code-vs-by-prompt) prescribe a personal trial rather than claiming spec-sheet superiority: compounding personalization is an experience good by construction — its value is a function of *your* accumulated context, which cannot exist before you use it.
 
 Pareto, V. (1896). *Cours d'économie politique* [Course of political economy]. F. Rouge.
 
 > **Note**: Pareto's work established the concept of *Pareto optimality* — a state where no dimension can be improved without degrading another. In Athena, this underpins Protocol 49 (Efficiency vs Robustness Trade-off): you operate on a Pareto frontier and choose your position explicitly. Protocol 106 (Min-Max Optimization) extends this to multi-brand catalog procurement (`CS-007`) via non-dominated frontier extraction and normalized Kneedle elbow detection (Satopaa et al., 2011).
 
+Peters, O. (2011). Optimal leverage from non-ergodicity. *Quantitative Finance, 11*(11), 1593–1602. <https://doi.org/10.1080/14697688.2010.513338> (<https://arxiv.org/abs/0902.2965>)
+
+> **Note**: Companion paper to Peters (2019), deriving Kelly-optimal leverage directly from time-average growth rate maximization under multiplicative dynamics.
+
 Peters, O. (2019). The ergodicity problem in economics. *Nature Physics, 15*(12), 1216–1221. <https://doi.org/10.1038/s41567-019-0732-0>
 
 > **Note**: Peters formalized why time-average growth and ensemble-average (expected value) diverge for multiplicative processes — the mathematical reason a positive-EV bet can still be a guaranteed path to ruin for an individual who must live through the sequence. This grounds Law #1 (No Irreversible Ruin) and the trading-risk protocols: Athena evaluates decisions on the *time-average* (your one life, played sequentially), not the ensemble average (a million parallel yous). Together with Kelly (1956), this is the quantitative backbone of the ruin-check gate.
+
+Piketty, T. (2014). *Capital in the twenty-first century* (A. Goldhammer, Trans.). Belknap Press of Harvard University Press. (Original work published 2013)
+
+> **Note**: Formulates the `r > g` capital-concentration thesis contrasted against democratized AI production tools in Athena's sovereign economics models.
 
 Roy, B. (1991). The outranking approach and the foundations of ELECTRE methods. *Theory and Decision, 31*(1), 49–73. <https://doi.org/10.1007/BF00134132>
 
@@ -97,6 +141,10 @@ Saaty, T. L. (1980). *The analytic hierarchy process: Planning, priority setting
 Satopaa, V., Albrecht, J., Irwin, D., & Raghavan, B. (2011). Finding a "Kneedle" in a haystack: Detecting knee points in system behavior. In *2011 31st International Conference on Distributed Computing Systems Workshops* (pp. 166–171). IEEE. <https://doi.org/10.1109/ICDCSW.2011.20>
 
 > **Note**: Formalizes scale-invariant knee/elbow detection by normalizing discrete trade-off curves onto `[0, 1] x [0, 1]` and maximizing perpendicular distance above the endpoint chord. Grounds Protocol 106 v3.0's automated Python Pareto elbow detector across heterogeneous multi-brand procurement (`CS-007`).
+
+Strathern, M. (1997). "Improving ratings": Audit in the British university system. *European Review, 5*(3), 305–321. <https://doi.org/10.1002/(sici)1234-981x(199707)5:3%3C305::aid-euro184%3E3.0.co;2-4>
+
+> **Note**: Source of the canonical restatement of Goodhart's Law (1975): "When a measure becomes a target, it ceases to be a good measure."
 
 von Neumann, J., & Morgenstern, O. (1944). *Theory of games and economic behavior*. Princeton University Press.
 
@@ -115,6 +163,10 @@ Blackwell, D. (1956). An analog of the minimax theorem for vector payoffs. *Paci
 Brandenburger, A. M., & Nalebuff, B. J. (1996). *Co-opetition*. Currency Doubleday.
 
 > **Note**: Introduced the PARTS model (Players, Added values, Rules, Tactics, Scope) for auditing business ecosystems beyond static binary zero-sum conflict. Referenced in Protocol 500 §0.5 and Protocol 422 for mapping boundary expansions and positive-sum value creation.
+
+Fisher, R., & Ury, W. (1981). *Getting to yes: Negotiating agreement without giving in*. Houghton Mifflin.
+
+> **Note**: Introduced BATNA (Best Alternative to a Negotiated Agreement) and principled interest-based negotiation. Directly grounds Athena's `power-inversion` and `consiglieri-protocol` negotiation skills.
 
 Fudenberg, D., & Maskin, E. (1986). The folk theorem in repeated games with discounting or with incomplete information. *Econometrica, 54*(3), 533–554. <https://doi.org/10.2307/1911307>
 
@@ -168,7 +220,11 @@ Wu, J., & Axelrod, R. (1995). How to cope with noise in the iterated prisoner's 
 
 Black, S., & Darken, C. (2024). Scaling artificial intelligence for digital wargaming in support of decision-making. *arXiv preprint arXiv:2402.06075*. <https://arxiv.org/abs/2402.06075>
 
-> **Note**: Presented at NATO STO-MP-MSG-207 (2023). Evaluates scaling AI agents for interactive digital wargaming in decision-support contexts. Grounds Athena's branching scenario wargaming engine (`src/athena/intelligence/wargame.py`, `examples/scripts/wargame_runner.py`).
+> **Note**: Presented at NATO STO-MP-MSG-207 (2023). Evaluates scaling AI agents for interactive digital wargaming in decision-support contexts. Grounds Athena's branching scenario wargaming engine (`src/athena/intelligence/wargame.py`).
+
+Boyd, J. R. (2018). *A discourse on winning and losing* (G. T. Hammond, Ed.). Air University Press. (Original work published 1987)
+
+> **Note**: Formalizes the OODA (Observe–Orient–Decide–Act) tempo loop and maneuver-warfare decision cycles cited in `docs/FEATURES.md`, `MTA-420`, and `CRE-052`.
 
 Caffrey, M. B., Jr. (2019). *On wargaming: How wargames have shaped history and how they may shape the future* (Newport Paper No. 43). Naval War College Press.
 
@@ -264,6 +320,10 @@ Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. (2023)
 
 > This section grounds Athena's core thesis — that persistent, structured, externally-owned memory changes what an LLM agent can do — in the peer-reviewed and preprint literature. These are the papers a skeptic should read before dismissing "compounding memory" as marketing.
 
+Chhikara, P., Khant, D., Aryan, S., Singh, T., & Yadav, D. (2025). Mem0: Building production-ready AI agents with scalable long-term memory. *arXiv preprint arXiv:2504.19413*. <https://arxiv.org/abs/2504.19413>
+
+> **Note**: Formalizes extract-and-reconcile (`ADD` / `UPDATE` / `DELETE` / `NOOP`) memory writes for long-term agent memory. Directly informs Athena's `canonical_gate.py` disposition protocol.
+
 Packer, C., Wooders, S., Lin, K., Fang, V., Patil, S. G., Stoica, I., & Gonzalez, J. E. (2023). MemGPT: Towards LLMs as operating systems. *arXiv preprint arXiv:2310.08560*. <https://arxiv.org/abs/2310.08560>
 
 > **Note**: MemGPT introduced OS-style virtual memory management for LLMs — a fixed context window treated as RAM, with paging to external storage. Athena's JIT boot (2K–20K tokens loaded from a much larger disk-resident memory) is the same architectural insight, implemented as files + retrieval rather than a runtime. Athena's local-first memory and context management architecture has a direct academic analogue here.
@@ -271,6 +331,10 @@ Packer, C., Wooders, S., Lin, K., Fang, V., Patil, S. G., Stoica, I., & Gonzalez
 Park, J. S., O'Brien, J. C., Cai, C. J., Morris, M. R., Liang, P., & Bernstein, M. S. (2023). Generative agents: Interactive simulacra of human behavior. *Proceedings of the 36th Annual ACM Symposium on User Interface Software and Technology (UIST '23)*, 1–22. <https://doi.org/10.1145/3586183.3606763>
 
 > **Note**: The Stanford "Smallville" paper demonstrated that a memory stream + retrieval + periodic reflection loop produces qualitatively richer agent behavior than context alone. Athena's session logs (memory stream), Exocortex search (retrieval), and `/end` insight-filing (reflection) implement the same three-component architecture for a single real user instead of simulated townspeople.
+
+Rasmussen, P., Paliychuk, P., Beauvais, T., Ryan, J., & Chalef, D. (2025). Zep: A temporal knowledge graph architecture for agent memory. *arXiv preprint arXiv:2501.13956*. <https://arxiv.org/abs/2501.13956>
+
+> **Note**: Introduces Graphiti's bitemporal edge invalidation (distinguishing event validity time from ingestion time) so superseded facts are archived rather than silently overwritten. Grounds Athena's bitemporal canonical supersession policy.
 
 Sumers, T. R., Yao, S., Narasimhan, K., & Griffiths, T. L. (2024). Cognitive architectures for language agents. *Transactions on Machine Learning Research*. <https://arxiv.org/abs/2309.02427>
 
@@ -330,6 +394,10 @@ Rumsfeld, D. H. (2002, February 12). DoD news briefing — Secretary Rumsfeld an
 
 ## AI Safety & Alignment
 
+OWASP GenAI Security Project. (2025, December). *OWASP Top 10 for Agentic Applications (2026 Edition): ASI06 — Memory & context poisoning*. OWASP Foundation. <https://genai.owasp.org/ai-security-risks/asi06-memory-context-poisoning/>
+
+> **Note**: Catalogues persistent memory and context poisoning as a top agentic security risk (`ASI06`). Directly enforced in Athena's `canonical_gate.py` trust-class and prompt-injection write gate.
+
 Perez, E., Ringer, S., Lukošiūtė, K., Nguyen, K., Chen, E., Heiner, S., Pettit, C., Olsson, C., Kundu, S., Kadavath, S., Jones, A., Chen, A., Mann, B., Israel, B., Seethor, B., McKinnon, C., Olah, C., Yan, D., Amodei, D., ... Kaplan, J. (2023). Discovering language model behaviors with model-written evaluations. *Findings of the Association for Computational Linguistics: ACL 2023*, 13387–13434. <https://arxiv.org/abs/2212.09251>
 
 > **Note on Sycophancy**: Sycophancy — the tendency of LLMs to agree with user's stated beliefs regardless of truthfulness — is a well-documented failure mode. Perez et al. (2023) demonstrated that models systematically shift their answers to align with user opinions, even when the user's stated position is factually wrong. This is the core safety risk that Athena's Trilateral Feedback Protocol is designed to mitigate.
@@ -356,7 +424,7 @@ Fanous, A., Goldberg, J., Agarwal, A. A., Lin, J., Zhou, A., Daneshjou, R., & Ko
 
 Jain, S., Park, C., Viana, M., Wilson, A., & Calacci, D. (2026). Interaction context often increases sycophancy in LLMs. *Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems*, 1–26. <https://doi.org/10.1145/3772318.3791915> (<https://arxiv.org/abs/2509.12517>)
 
-> **Note**: The load-bearing citation for Athena's honesty pass (originally preprinted in 2025 as arXiv:2509.12517; published at CHI '26). Agreement sycophancy rises **substantially when a user memory profile is present** (reported +45% for Gemini 2.5 Pro) — i.e., the persistent-profile architecture that *is* Athena is empirically among the top drivers of the mirror effect. Cited directly in [Why Athena](WHY_ATHENA.md#the-human-augmentation-thesis) and reflected in the README's [What's Enforced in Code](../README.md#whats-enforced-in-code-vs-by-prompt) anti-sycophancy row as the strongest empirical evidence against unguarded persistent profiles.
+> **Note**: The load-bearing citation for Athena's honesty pass (originally preprinted in 2025 as arXiv:2509.12517; published at CHI '26). Agreement sycophancy rises **substantially when a user memory profile is present** (reported +45% for Gemini 2.5 Pro) — i.e., the persistent-profile architecture that *is* Athena is empirically among the top drivers of the mirror effect. Cited directly in [The Athena Manifesto](MANIFESTO.md#the-bionic-unit-v75-philosophy) and reflected in the README's [What's Enforced in Code](../README.md#whats-enforced-in-code-vs-by-prompt) anti-sycophancy row as the strongest empirical evidence against unguarded persistent profiles.
 
 Kelley, S. W., & Riedl, C. (2026). Personalization increases affective alignment but has role-dependent effects on epistemic independence in LLMs. *arXiv preprint arXiv:2603.00024*. <https://arxiv.org/abs/2603.00024>
 
@@ -365,6 +433,14 @@ Kelley, S. W., & Riedl, C. (2026). Personalization increases affective alignment
 ---
 
 ## Information Theory & System Design
+
+Brooks, F. P., Jr. (1975). *The mythical man-month: Essays on software engineering*. Addison-Wesley.
+
+> **Note**: Establishes Brooks' Law and the `N(N-1)/2` communication-channel overhead of scaling human engineering teams.
+
+Evans, E. (2003). *Domain-driven design: Tackling complexity in the heart of software*. Addison-Wesley.
+
+> **Note**: Introduces Ubiquitous Language and bounded contexts — grounding Protocol 60 (`PRT-60-domain-modeling.md`) and Athena's glossary-aligned schema governance.
 
 Graves, A. (2016). Adaptive computation time for recurrent neural networks. *arXiv preprint arXiv:1603.08983*. <https://arxiv.org/abs/1603.08983>
 
@@ -392,7 +468,7 @@ Laurençon, H., Ségerie, C.-R., Lussange, J., & Gutkin, B. S. (2021). Continuou
 
 Meadows, D. H. (2008). *Thinking in systems: A primer* (D. Wright, Ed.). Chelsea Green Publishing.
 
-> **Note**: Meadows' principles of system dynamics (feedback loops, delays, leverage points, and structure driving behavior) provide the conceptual foundation for Athena's Meta-Pattern Engine (MP-1 through MP-20) and the Iceberg Model detailed in `docs/concepts/Systems_Thinking.md`.
+> **Note**: Meadows' principles of system dynamics (feedback loops, delays, leverage points, and structure driving behavior) provide the conceptual foundation for Athena's Meta-Pattern Engine (MP-1 through MP-20) and Athena's Iceberg Model systems-thinking framework.
 
 Minsky, M. (1986). *The society of mind*. Simon & Schuster.
 
@@ -464,13 +540,17 @@ Anthropic. (2025). *Project Vend: Can Claude run a small shop?* Anthropic Resear
 
 Balfour, B. (2016). *Four fits for $100M+ growth*. Brian Balfour Essays. <https://www.brianbalfour.com/essays/four-fits-to-100m-growth>
 
-> **Note**: Establishes the Market-Product, Product-Channel, Channel-Model, and Model-Market alignment framework referenced in `MP-20` (`docs/META_PATTERNS.md`) and Protocol 526 (`STR-526`).
+> **Note**: Establishes the Market-Product, Product-Channel, Channel-Model, and Model-Market alignment framework referenced in Athena's Meta-Pattern Engine (`MP-20`) and Protocol 526 (`STR-526`).
 
 Covey, S. R. (1989). *The 7 habits of highly effective people: Powerful lessons in personal change*. Free Press.
 
 Dalio, R. (2017). *Principles: Life and work*. Simon & Schuster.
 
 Graham, P. (2009). *Maker's schedule, manager's schedule*. <http://www.paulgraham.com/makersschedule.html>
+
+Graham, P. (2009, July). *Ramen profitable*. Paul Graham Essays. <https://paulgraham.com/ramenprofitable.html>
+
+Graham, P. (2024, September). *Founder mode*. Paul Graham Essays. <https://paulgraham.com/foundermode.html>
 
 Juran, J. M. (1951). *Quality control handbook*. McGraw-Hill. [Origin of the 80/20 "vital few" principle, building on Pareto]
 
@@ -481,6 +561,8 @@ Pearson, T. (2015). *The end of jobs: Money, meaning and freedom without the 9-t
 Pearson, T. (2018, June 6). The ultimate guide to apprenticeships. *Mission.org*. <https://medium.com/the-mission/the-ultimate-guide-to-apprenticeships-54fc932683a2>
 
 Ries, E. (2011). *The lean startup: How today's entrepreneurs use continuous innovation to create radically successful businesses*. Crown Business.
+
+Sinek, S. (2009). *Start with why: How great leaders inspire everyone to take action*. Portfolio/Penguin.
 
 Taleb, N. N. (2004). *Fooled by randomness: The hidden role of chance in life and in the markets* (2nd ed.). Random House.
 
@@ -520,4 +602,4 @@ For AI/ML papers, arXiv links are provided alongside formal publication details 
 
 ---
 
-*Last verified: 2 December 2026 — added missing repo citations in strict APA 7th format: Belton & Stewart (2002) with DOI, Condorcet (1785), MacLean, Thorp, & Ziemba (2011) with DOI, Satopaa et al. (2011) Kneedle algorithm with DOI, Wilson (1927) with DOI, Balfour (2016) Four Fits (`MP-20`), TACL DOI on Liu et al. (2024), and three arXiv papers (Radha et al., 2024 `arXiv:2409.12618`; Schmitt, 2025 `arXiv:2512.14575`; Wu et al., 2026 `arXiv:2602.21044`); fixed italics on Luft & Ingham (1955), updated Meadows (2008) note to `MP-1 through MP-20`, and cross-linked Protocol 106 v3.0 / `CS-007` under Pareto (1896). **Full re-verification sweep this date: 55/55 DOIs (Crossref API via `citation_verifier.py`) + 42/42 arXiv URLs (`HTTP 200`), 0 failures.** Previous fact-checks: 20 November 2026; 13 November 2026; 20 October 2026; 4 October 2026; 5 September 2026; 23 July 2026; 22 July 2026; 5 July 2026; 6 June 2026 (S437).*
+*Last verified: 5 December 2026 — consolidated `.context/references/References.md` into this single canonical SSOT, fixed 5 broken/stale internal doc links/paths (`WHY_ATHENA.md` -> `MANIFESTO.md`, removed dead `Systems_Thinking.md`, `docs/META_PATTERNS.md`, and `examples/scripts/wargame_runner.py` refs), and added 22 load-bearing repo citations in strict APA 7th format (Bailey & López de Prado 2012, 2014; Bengen 1994; Boyd 1987/2018; Brooks 1975; Chhikara et al. 2025 `arXiv:2504.19413`; Coase 1937; Cooley et al. 1998; Evans 2003; Festinger 1957; Fisher & Ury 1981; Goodhart 1975; Graham 2009, 2024; Hanley & Lippman-Hand 1983; Hirschman 1970; OWASP ASI06 2025; Peters 2011 `arXiv:0902.2965`; Piketty 2014; Rasmussen et al. 2025 `arXiv:2501.13956`; Sinek 2009; Strathern 1997). **Full re-verification sweep this date: 61/61 DOIs (Crossref API via `citation_verifier.py`) + 45/45 arXiv URLs (`HTTP 200`) + 3/3 added web URLs (`HTTP 200`) + 0 broken relative links, 0 failures.** Previous fact-checks: 2 December 2026; 20 November 2026; 13 November 2026; 20 October 2026; 4 October 2026; 5 September 2026; 23 July 2026; 22 July 2026; 5 July 2026; 6 June 2026 (S437).*
