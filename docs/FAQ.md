@@ -1,6 +1,6 @@
 # Frequently Asked Questions (FAQ)
 
-> **Last Updated**: 22 July 2026
+> **Last Updated**: 6 December 2026
 
 ---
 
@@ -32,9 +32,9 @@ Athena separates the **IDE** from the **Reasoning Engine**, so you are never loc
 
 **2. The Reasoning Engine (Who does the thinking):**
 
-- **Gemini 3.1 Pro**
-- **Claude Opus 4.6**
-- **GPT-5.4**
+- **Gemini 4 Neon / Carbon**
+- **Claude Fable 5**
+- **GPT-5.6 Sol**
 - Any LLM that can read your local Markdown files
 
 ---
@@ -49,7 +49,7 @@ Athena separates the **IDE** from the **Reasoning Engine**, so you are never loc
 git clone https://github.com/winstonkoh87/Athena-Public.git
 cd Athena-Public
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
+pip install -e ".[local]"
 ```
 
 For full power features (vector search, semantic retrieval), budget 30-60 minutes.
@@ -142,7 +142,7 @@ Ensure the SDK is installed from the cloned repo **inside a virtual environment*
 cd Athena-Public
 python3 -m venv .venv
 source .venv/bin/activate   # macOS / Linux
-pip install -e .
+pip install -e ".[local]"
 ```
 
 If you've already installed it, make sure your virtual environment is activated (`source .venv/bin/activate`).
@@ -154,7 +154,7 @@ This error occurs on macOS (Homebrew Python) and Ubuntu 23.04+ when installing p
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .
+pip install -e ".[local]"
 ```
 
 ### Session logs not saving

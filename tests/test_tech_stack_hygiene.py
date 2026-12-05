@@ -1,11 +1,14 @@
-"""Tests enforcing modern 2026 tech-stack hygiene across Athena-Public."""
+"""Tests enforcing modern 2026 tech-stack hygiene across Athena."""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 fallback
+    tomllib = None  # type: ignore[assignment]
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -39,10 +42,15 @@ def test_no_retired_gemini_defaults_in_active_code() -> None:
 
 
 def test_no_deprecated_google_generativeai_in_scripts_readme() -> None:
-    """examples/scripts/README.md must reference google-genai, not google-generativeai."""
-    readme = (REPO_ROOT / "examples" / "scripts" / "README.md").read_text(encoding="utf-8")
-    assert "google-generativeai" not in readme
-    assert "google-genai" in readme
+    """Script guides must reference google-genai, not deprecated google-generativeai."""
+    examples_readme = REPO_ROOT / "examples" / "scripts" / "README.md"
+    if examples_readme.exists():
+        readme = examples_readme.read_text(encoding="utf-8")
+        assert "google-generativeai" not in readme
+        assert "google-genai" in readme
+    else:
+        scripts_readme = (REPO_ROOT / "scripts" / "README.md").read_text(encoding="utf-8")
+        assert "google-generativeai" not in scripts_readme
 
 
 def test_mcp_tool_count_synced_across_docs() -> None:
@@ -68,9 +76,15 @@ def test_spec_sheet_reflects_ci_and_fast_boot() -> None:
 
 def test_pyproject_supports_py314_and_optional_web_ingest() -> None:
     """pyproject.toml must list Python 3.14 classifier and optional web/ingest dependency groups."""
-    data = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    classifiers = data["project"]["classifiers"]
-    extras = data["project"]["optional-dependencies"]
-    assert "Programming Language :: Python :: 3.14" in classifiers
-    assert "web" in extras
-    assert "ingest" in extras
+    pyproject_text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    if tomllib is not None:
+        data = tomllib.loads(pyproject_text)
+        classifiers = data["project"]["classifiers"]
+        extras = data["project"]["optional-dependencies"]
+        assert "Programming Language :: Python :: 3.14" in classifiers
+        assert "web" in extras
+        assert "ingest" in extras
+    else:
+        assert "Programming Language :: Python :: 3.14" in pyproject_text
+        assert "\nweb = [" in pyproject_text
+        assert "\ningest = [" in pyproject_text

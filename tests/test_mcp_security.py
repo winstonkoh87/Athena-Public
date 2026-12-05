@@ -30,7 +30,7 @@ class TestMCPSecurity(unittest.TestCase):
 
     def tearDown(self):
         self.perms.caller_level = self.original_level
-        self.perms.secret_mode = self.original_secret
+        self.perms.set_secret_mode(self.original_secret)
 
     def test_permission_status_tool_gated(self):
         """Verify permission_status returns full manifest and caller state."""
@@ -97,6 +97,38 @@ class TestMCPSecurity(unittest.TestCase):
         self.perms.caller_level = Permission.READ
         result = meta_awareness_check("Explain our system architecture")
         self.assertIn("fired", result)
+
+    def test_secret_mode_default_deny_compiled_allowlist(self):
+        """Verify secret_mode enforces a static default-deny allowlist even if TOOL_REGISTRY is mutated."""
+        from athena.core.permissions import TOOL_REGISTRY, Sensitivity
+
+        self.perms.caller_level = Permission.ADMIN
+        res = set_secret_mode(True)
+        self.assertIn("allowed_tools", res)
+        self.assertIn("health_check", res["allowed_tools"])
+        self.assertNotIn("smart_search", res["allowed_tools"])
+
+        # Negative mutation: even if a new tool is added to TOOL_REGISTRY as PUBLIC,
+        # default-deny compiled allowlist must still block it in secret mode.
+        TOOL_REGISTRY["_unlisted_new_tool"] = {
+            "permission": Permission.READ,
+            "sensitivity": Sensitivity.PUBLIC,
+            "description": "Unlisted test tool",
+        }
+        try:
+            with self.assertRaises(SecretModeViolation):
+                self.perms.check_sensitivity("_unlisted_new_tool")
+        finally:
+            TOOL_REGISTRY.pop("_unlisted_new_tool", None)
+
+        # Unregistered tool must also be denied
+        with self.assertRaises(SecretModeViolation):
+            self.perms.check_sensitivity("completely_unknown_tool")
+
+        # Live call-site: permission_status surfaces the compiled allowlist
+        status = permission_status()
+        self.assertIn("secret_mode_allowlist", status)
+        self.assertEqual(status["secret_mode_allowlist"], res["allowed_tools"])
 
 
 if __name__ == "__main__":

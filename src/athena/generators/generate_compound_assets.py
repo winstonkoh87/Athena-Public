@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Compound Asset Generator
-Uses Gemini 3 Flash Preview to generate durable value assets.
+Uses Gemini Flash (`ATHENA_FAST_MODEL`, default `gemini-3.8-flash`) to generate durable value assets.
 Budget: 19 API calls total.
 """
 

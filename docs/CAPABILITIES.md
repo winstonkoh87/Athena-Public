@@ -246,7 +246,7 @@ athena/
 | **Language** | Python 3.x |
 | **Vector DB** | Supabase (pgvector) |
 | **Embeddings** | Google gemini-embedding-001 |
-| **LLM** | Gemini 3.1 Pro / Claude Opus 4.6 |
+| **LLM** | Gemini 4 Neon / Claude Fable 5 |
 | **Hosting** | GitHub Pages / Cloudflare |
 
 ---

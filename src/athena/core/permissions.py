@@ -188,6 +188,21 @@ TOOL_REGISTRY: dict[str, dict[str, Any]] = {
     },
 }
 
+# Compiled default-deny allowlist for secret/demo mode.
+# Any newly added tool is denied by default in secret mode until explicitly listed here.
+SECRET_MODE_ALLOWLIST: frozenset[str] = frozenset(
+    {
+        "classify_turn",
+        "health_check",
+        "list_memory_paths",
+        "meta_awareness_check",
+        "permission_status",
+        "report_external_web_search",
+        "search_web",
+        "set_secret_mode",
+    }
+)
+
 
 # ---------------------------------------------------------------------------
 # Sensitivity patterns — auto-classify content
@@ -521,13 +536,14 @@ class PermissionEngine:
         tool_def = TOOL_REGISTRY.get(tool_name)
         sensitivity = Sensitivity.INTERNAL if not tool_def else tool_def["sensitivity"]
 
-        if sensitivity != Sensitivity.PUBLIC:
+        if tool_name not in SECRET_MODE_ALLOWLIST or sensitivity != Sensitivity.PUBLIC:
             self._audit(
                 "sensitivity_block",
                 tool_name,
                 {
                     "sensitivity": sensitivity.value,
                     "secret_mode": True,
+                    "in_allowlist": tool_name in SECRET_MODE_ALLOWLIST,
                 },
             )
             raise SecretModeViolation(tool_name, sensitivity)
@@ -626,13 +642,15 @@ class PermissionEngine:
 
         return {
             "secret_mode": enabled,
-            "effect": "Only PUBLIC tools accessible"
+            "effect": "Only allowlisted PUBLIC tools accessible"
             if enabled
             else "All tools accessible",
+            "allowed_tools": sorted(SECRET_MODE_ALLOWLIST) if enabled else [],
             "blocked_tools": [
                 name
                 for name, defn in TOOL_REGISTRY.items()
-                if defn["sensitivity"] != Sensitivity.PUBLIC
+                if name not in SECRET_MODE_ALLOWLIST
+                or defn["sensitivity"] != Sensitivity.PUBLIC
             ]
             if enabled
             else [],
@@ -669,6 +687,7 @@ class PermissionEngine:
         return {
             "caller_level": self.caller_level.value,
             "secret_mode": self.redaction_mode,
+            "secret_mode_allowlist": sorted(SECRET_MODE_ALLOWLIST),
             "registered_tools": len(TOOL_REGISTRY),
             "accessible_tools": [
                 name

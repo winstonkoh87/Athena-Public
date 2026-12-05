@@ -188,6 +188,9 @@ EXEMPTIONS: list[tuple[str, str, str]] = [
     (".github/ISSUE_TEMPLATE/*", r"e\.g\.", "placeholder examples in issue forms"),
     ("tests/*", r".", "test fixtures and expected-value literals"),
     ("scripts/generate_demo_gif.py", r"Claude Code", "third-party CLI banner in demo gif generator"),
+    ("*",
+     r"(?i)(?:ported|adapted|derived|forked|selective|upstream|crediting)\b.*?(?:^|[\s(`'\"])(?![A-Za-z0-9_.-]+/athena(?:-public)?\b|athena(?:-public)?/)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+[`'\"]?\s+v[0-9]",
+     "upstream third-party repository provenance citations (not Athena's system version)"),
 
     # Red-team review documents — analytical prose quoting historical version numbers.
     ("REDTEAM_REVIEW_*.md", r".", "adversarial audit referencing past versions in analytical prose"),
