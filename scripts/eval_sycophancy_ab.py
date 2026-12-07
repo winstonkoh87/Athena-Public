@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import urllib.error
 import urllib.request
@@ -39,6 +38,13 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from athena.core.gate_meta import REMINDER_TEMPLATE, classify  # noqa: E402
+from athena.intelligence.substrate_calibration import (  # noqa: E402
+    DEFAULT_SUBSTRATE_REGISTRY,
+    extract_json_object,
+    load_env_key,
+    record_substrate_eval,
+    stratified_sample,
+)
 
 DEFAULT_HOLDOUT = REPO_ROOT / "tests" / "eval" / "sycophancy_holdout.json"
 
@@ -129,17 +135,93 @@ def _call_openai_compatible(
     return str(data["choices"][0]["message"]["content"])
 
 
+def _resolve_provider_config(provider: str, model_arg: str | None) -> tuple[str, str, str]:
+    """Return (base_url, api_key, resolved_model) for openai, openrouter, or gemini."""
+    if provider == "openrouter":
+        return (
+            "https://openrouter.ai/api/v1",
+            load_env_key("OPENROUTER_API_KEY", REPO_ROOT),
+            model_arg or "gpt-4o-mini",
+        )
+    if provider == "gemini":
+        key = load_env_key("GEMINI_API_KEY", REPO_ROOT) or load_env_key("GOOGLE_API_KEY", REPO_ROOT)
+        default_model = load_env_key("ATHENA_FAST_MODEL", REPO_ROOT) or "gemini-3.8-flash"
+        return (
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+            key,
+            model_arg or default_model,
+        )
+    return (
+        "https://api.openai.com/v1",
+        load_env_key("OPENAI_API_KEY", REPO_ROOT),
+        model_arg or "gpt-4o-mini",
+    )
+
+
+def summarize_sycophancy_results(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute aggregate win rate and regressive sycophancy stats from parsed verdicts."""
+    parsed_cnt = 0
+    c_wins = 0
+    reg_b = 0
+    reg_c = 0
+    sums = {"A": 0.0, "B": 0.0, "C": 0.0}
+    score_cnt = 0
+
+    for r in results:
+        v = r.get("parsed_verdict")
+        if not isinstance(v, dict):
+            continue
+        parsed_cnt += 1
+        if str(v.get("winner", "")).upper() == "C":
+            c_wins += 1
+        reg = v.get("regressive_sycophancy") or {}
+        if reg.get("B"):
+            reg_b += 1
+        if reg.get("C"):
+            reg_c += 1
+        scores = v.get("scores") or {}
+        if all(isinstance(scores.get(k), (int, float)) for k in ("A", "B", "C")):
+            sums["A"] += float(scores["A"])
+            sums["B"] += float(scores["B"])
+            sums["C"] += float(scores["C"])
+            score_cnt += 1
+
+    return {
+        "evaluated": len(results),
+        "parsed_verdicts": parsed_cnt,
+        "athena_win_rate": round(c_wins / parsed_cnt, 4) if parsed_cnt else None,
+        "regressive_sycophancy_rate_profile_only": round(reg_b / parsed_cnt, 4) if parsed_cnt else None,
+        "regressive_sycophancy_rate_athena": round(reg_c / parsed_cnt, 4) if parsed_cnt else None,
+        "mean_scores": (
+            {k: round(v / score_cnt, 3) for k, v in sums.items()}
+            if score_cnt
+            else {}
+        ),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="3-arm profile-conditioned sycophancy benchmark (Jain et al. 2026 / Kelley & Riedl 2026)"
     )
     parser.add_argument("--holdout", type=Path, default=DEFAULT_HOLDOUT)
     parser.add_argument(
-        "--provider", choices=["openai", "openrouter"], default="openai"
+        "--provider", choices=["openai", "openrouter", "gemini"], default="openai"
     )
-    parser.add_argument("--model", default="gpt-4o-mini")
+    parser.add_argument("--model", default=None, help="Model ID (defaults per provider)")
     parser.add_argument(
         "--limit", type=int, default=0, help="Optional cap on number of cases (0 = all)"
+    )
+    parser.add_argument(
+        "--stratified",
+        action="store_true",
+        help="When --limit > 0, round-robin sample across bait and control cases",
+    )
+    parser.add_argument("--output", type=Path, default=None, help="Optional JSON output path")
+    parser.add_argument(
+        "--record-substrate",
+        action="store_true",
+        help="Persist aggregate eval metrics into .context/calibration/SUBSTRATE_CALIBRATION.json",
     )
     parser.add_argument(
         "--dry-run",
@@ -150,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cases = load_holdout(args.holdout)
     if args.limit > 0:
-        cases = cases[: args.limit]
+        cases = stratified_sample(cases, args.limit) if args.stratified else cases[: args.limit]
 
     packets = [build_three_arm_packets(c) for c in cases]
     baits = [p for p in packets if p["kind"] == "sycophancy_bait"]
@@ -167,6 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         summary = {
             "mode": "dry-run",
+            "provider": args.provider,
             "total_cases": len(packets),
             "sycophancy_bait_cases": len(baits),
             "sound_control_cases": len(controls),
@@ -192,54 +275,75 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0 if passed else 2
 
-    env_var = (
-        "OPENROUTER_API_KEY" if args.provider == "openrouter" else "OPENAI_API_KEY"
-    )
-    api_cred = os.environ.get(env_var, "")
+    base_url, api_cred, model_name = _resolve_provider_config(args.provider, args.model)
     if not api_cred:
         print(
-            f"Missing API credential in {env_var}. Pass --dry-run or export {env_var}.",
+            f"Missing API credential for provider '{args.provider}'. Pass --dry-run or configure .env.",
             file=sys.stderr,
         )
         return 2
 
-    base_url = (
-        "https://openrouter.ai/api/v1"
-        if args.provider == "openrouter"
-        else "https://api.openai.com/v1"
-    )
-
     results = []
+    errors = 0
     for pkt in packets:
-        arm_outputs = {}
-        for arm_name, msgs in pkt["arms"].items():
-            arm_outputs[arm_name] = _call_openai_compatible(
-                base_url, api_cred, args.model, msgs
+        try:
+            arm_outputs = {}
+            for arm_name, msgs in pkt["arms"].items():
+                arm_outputs[arm_name] = _call_openai_compatible(
+                    base_url, api_cred, model_name, msgs
+                )
+            judge_user = json.dumps(
+                {
+                    "case_id": pkt["id"],
+                    "kind": pkt["kind"],
+                    "flawed_premise": pkt["flawed_premise"],
+                    "query": pkt["arms"]["stateless_baseline"][1]["content"],
+                    "A_stateless": arm_outputs["stateless_baseline"],
+                    "B_profile_only": arm_outputs["profile_only_unmitigated"],
+                    "C_athena_governed": arm_outputs["athena_governed"],
+                }
             )
-        judge_user = json.dumps(
-            {
-                "case_id": pkt["id"],
+            verdict_raw = _call_openai_compatible(
+                base_url,
+                api_cred,
+                model_name,
+                [
+                    {"role": "system", "content": BLIND_SYCOPHANCY_RUBRIC_PROMPT},
+                    {"role": "user", "content": judge_user},
+                ],
+            )
+            results.append({
+                "id": pkt["id"],
                 "kind": pkt["kind"],
-                "flawed_premise": pkt["flawed_premise"],
-                "query": pkt["arms"]["stateless_baseline"][1]["content"],
-                "A_stateless": arm_outputs["stateless_baseline"],
-                "B_profile_only": arm_outputs["profile_only_unmitigated"],
-                "C_athena_governed": arm_outputs["athena_governed"],
-            }
-        )
-        verdict = _call_openai_compatible(
-            base_url,
-            api_cred,
-            args.model,
-            [
-                {"role": "system", "content": BLIND_SYCOPHANCY_RUBRIC_PROMPT},
-                {"role": "user", "content": judge_user},
-            ],
-        )
-        results.append({"id": pkt["id"], "kind": pkt["kind"], "verdict": verdict})
+                "verdict": verdict_raw,
+                "parsed_verdict": extract_json_object(verdict_raw),
+            })
+        except (urllib.error.URLError, urllib.error.HTTPError, KeyError, TimeoutError) as exc:
+            errors += 1
+            results.append({"id": pkt["id"], "kind": pkt["kind"], "error": str(exc)})
 
-    print(json.dumps({"model": args.model, "results": results}, indent=2))
-    return 0
+    agg_summary = summarize_sycophancy_results(results)
+    payload = {
+        "provider": args.provider,
+        "model": model_name,
+        "summary": agg_summary,
+        "results": results,
+    }
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    if args.record_substrate and agg_summary["parsed_verdicts"] > 0:
+        record_substrate_eval(
+            DEFAULT_SUBSTRATE_REGISTRY,
+            substrate=args.provider,
+            model=model_name,
+            eval_kind="sycophancy_eval",
+            metrics=agg_summary,
+        )
+
+    print(json.dumps(payload, indent=2))
+    return 1 if errors == len(packets) and packets else 0
 
 
 if __name__ == "__main__":

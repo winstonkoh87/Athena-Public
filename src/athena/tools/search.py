@@ -86,7 +86,7 @@ def _embed_query_interactive(query: str) -> list[float]:
         return get_embedding(query)
 
 # Schema version for cache isolation — bump on any ranking/fusion change
-SEARCH_SCHEMA_VERSION = "2026-11-26.1"
+SEARCH_SCHEMA_VERSION = "2026-12-08.1"
 
 # Config
 # NOTE: Vector subtypes (case_study, session, protocol, etc.) each get their own
@@ -1198,11 +1198,16 @@ def weighted_rrf(
             score_mod = 0.5 + min(max(doc.score, 0.0), 1.0)
 
             # GTO Temporal Decay Modifier (Continuous Exponential Recency Weighting):
-            # Apply ONLY to time-series sources (session, case_study) with bounded date/year match.
-            # Reference sources (protocol, capability, canonical, framework_docs, workflow) remain timeless (1.0x).
+            # Apply to time-series sources (session, case_study) AND time-series FTS hits
+            # (session_logs/, case_studies/, session-). Reference sources remain timeless (1.0x).
             temporal_mod = 1.0
-            if source in {"session", "case_study"}:
-                doc_path = doc.metadata.get("path", "") if doc.metadata else ""
+            doc_path = doc.metadata.get("path", "") if doc.metadata else ""
+            is_time_series_fts = source == "fts_bm25" and (
+                "session_logs/" in doc_path
+                or "case_studies/" in doc_path
+                or "session-" in doc_path
+            )
+            if source in {"session", "case_study"} or is_time_series_fts:
                 target_str = f"{doc_path} {doc.id}"
                 temporal_mod = compute_temporal_decay(target_str)
 

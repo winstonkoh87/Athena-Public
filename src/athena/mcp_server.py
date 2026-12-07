@@ -943,21 +943,26 @@ def frame_open(
     max_prior = max(priors) if priors else 0.0
     if max_prior >= 0.80:
         try:
-            from athena.intelligence.calibration import get_calibration_status
+            from athena.intelligence.calibration import (
+                calibrate_probability,
+                get_calibration_status,
+            )
 
             cal = get_calibration_status()
             if cal.get("status") == "ok":
-                shrink = cal.get("shrinkage") or {}
-                k_val = float(shrink.get("k", 1.0))
-                n_val = int(cal.get("resolved", 0))
-                reliable = bool(cal.get("sample_reliable", False))
+                frame_domain = getattr(frame, "domain", None) or None
+                cal_res = calibrate_probability(max_prior, domain=frame_domain, status=cal)
+                k_val = float(cal_res.get("k", 1.0))
+                n_val = int(cal_res.get("n", 0))
+                reliable = bool(cal_res.get("sample_reliable", False))
                 if not reliable or k_val < 0.75:
                     out["overconfidence_advisory"] = {
                         "max_prior": round(max_prior, 4),
-                        "shrunk_prior": round(0.5 + k_val * (max_prior - 0.5), 3),
+                        "shrunk_prior": round(float(cal_res["calibrated_prob"]), 3),
                         "k": round(k_val, 4),
                         "n": n_val,
                         "sample_reliable": reliable,
+                        "shrinkage_source": cal_res.get("shrinkage_source", "global"),
                         "message": "Cite base-rate audit (DEC-140) before committing >= 0.80 confidence.",
                     }
         except Exception:
@@ -1198,7 +1203,23 @@ def decision_screen(
     if receipt:
         ascii_table += f"\nreceipt: {receipt_id}"
 
-    return {
+    cal_info: dict | None = None
+    if confidence is not None:
+        try:
+            from athena.intelligence.calibration import calibrate_probability
+
+            dom = payload.get("domain") if isinstance(payload, dict) else None
+            cal_info = calibrate_probability(float(confidence), domain=dom)
+            if cal_info.get("overconfidence_alert"):
+                ascii_table += (
+                    f"\ncalibration: raw {cal_info['raw_prob']:.2f} -> "
+                    f"shrunk {cal_info['calibrated_prob']:.2f} "
+                    f"(k={cal_info['k']:.2f}, n={cal_info['n']}; DEC-140)"
+                )
+        except Exception:
+            cal_info = None
+
+    out_payload = {
         "receipt_id": receipt_id,
         "frame_id": frame_id or None,
         "action": action,
@@ -1207,6 +1228,9 @@ def decision_screen(
         "ascii_table": ascii_table,
         "result": result_dict,
     }
+    if cal_info is not None:
+        out_payload["calibration"] = cal_info
+    return out_payload
 
 
 _SESSION_GATE_TTL_S = 600.0
@@ -1630,6 +1654,37 @@ def context_gate(
         "Cite verified live search or state epistemic uncertainty."
     )
 
+    # Bilateral Calibration Shrinkage Guard (DEC-140)
+    calibration_guard: dict | None = None
+    if not tainted_session and (intent == "PERSONALISED_DECISION" or risk_level == RiskLevel.ULTRA):
+        try:
+            from athena.intelligence.calibration import get_calibration_status
+
+            cal_status = get_calibration_status()
+            if cal_status.get("status") == "ok":
+                shrink_info = cal_status.get("shrinkage") or {}
+                bil_info = cal_status.get("bilateral") or {}
+                brier_val = cal_status.get("brier")
+                k_val = float(shrink_info.get("k", 1.0))
+                n_val = int(cal_status.get("resolved", 0))
+                reliable = bool(cal_status.get("sample_reliable", False))
+                attr_n = int(bil_info.get("attributed_n", 0))
+                calibration_guard = {
+                    "brier": brier_val,
+                    "k": round(k_val, 4),
+                    "n": n_val,
+                    "sample_reliable": reliable,
+                    "attributed_n": attr_n,
+                }
+                if brier_val is not None and float(brier_val) > 0.25:
+                    directive_parts.append(
+                        f"CALIBRATION SHRINKAGE (DEC-140): Historical Brier={float(brier_val):.3f} "
+                        f"(n={n_val}, k={k_val:.2f}); apply p'=0.5+k*(p-0.5) to >=80% confidence "
+                        "claims and log operator_p vs ai_p on high-stakes calls."
+                    )
+        except Exception:
+            calibration_guard = None
+
     # Latent Meta-Pattern directive (GTO Upgrade)
     if latent_patterns:
         mp_summary = ", ".join(f"{mp['id']} ({mp['name']})" for mp in latent_patterns)
@@ -1789,6 +1844,7 @@ def context_gate(
         "underspec_opt": underspec_opt,
         "in_game_opt_trap": in_game_opt_trap,
         "compute_tier": compute_tier,
+        "calibration_guard": calibration_guard,
         "directive": directive,
         "tainted": tainted_session,
         "risk_level": risk_level.name,

@@ -246,7 +246,7 @@ CORPUS_SCAN_DIRS: tuple[str, ...] = (
 )
 CORPUS_SCAN_FILES: tuple[str, ...] = (
     ".context/PROJECTS.md",
-    ".context/CALIBRATION_LEDGER.md",
+    ".context/calibration/CALIBRATION_LEDGER.md",
 )
 
 DEFAULT_LEDGER = Path(".context/ledger/frames.jsonl")

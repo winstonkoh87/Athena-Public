@@ -386,11 +386,14 @@ def _format_digest(status: dict[str, Any]) -> str:
     cal_resolved = cal.get("resolved", 0)
     cal_overdue = cal.get("overdue_ids") or []
     cal_shrink = (cal.get("shrinkage") or {}).get("k")
+    cal_bilateral = cal.get("bilateral") or {}
+    cal_attr = cal_bilateral.get("attributed_n")
     cal_low_n = cal_resolved < 30
     if cal_brier is not None:
         shrink_tag = f", shrink k={cal_shrink:.2f}" if cal_shrink is not None else ""
+        attr_tag = f", attributed={cal_attr}/{cal_resolved}" if cal_attr is not None else ""
         sample_tag = ", low-sample" if cal_low_n else ""
-        cal_line = f"Brier={cal_brier:.4f} (n={cal_resolved}{sample_tag}{shrink_tag}, overdue={len(cal_overdue)})"
+        cal_line = f"Brier={cal_brier:.4f} (n={cal_resolved}{sample_tag}{shrink_tag}{attr_tag}, overdue={len(cal_overdue)})"
         if cal_overdue:
             cal_line += f" [{', '.join(cal_overdue[:5])}]"
     else:
@@ -450,10 +453,12 @@ def _format_compact(status: dict[str, Any]) -> str:
     if cal_brier is not None and cal_brier > 0.25:
         cal_resolved = cal.get("resolved", 0)
         cal_shrink = (cal.get("shrinkage") or {}).get("k")
+        cal_attr = (cal.get("bilateral") or {}).get("attributed_n")
         low_tag = " < 30 low-sample" if cal_resolved < 30 else ""
         shrink_tag = f"; shrink k={cal_shrink:.2f}" if cal_shrink is not None else ""
+        attr_tag = f"; attributed={cal_attr}/{cal_resolved}" if cal_attr is not None else ""
         lines.append(
-            f"   ⚠️ Calibration alert: Brier {cal_brier:.4f} > 0.25 (n={cal_resolved}{low_tag}{shrink_tag})"
+            f"   ⚠️ Calibration alert: Brier {cal_brier:.4f} > 0.25 (n={cal_resolved}{low_tag}{shrink_tag}{attr_tag})"
             + (f" | Overdue CAL: {', '.join(cal_overdue[:5])}" if cal_overdue else "")
         )
     elif cal_overdue:

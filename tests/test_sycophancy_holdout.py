@@ -105,3 +105,24 @@ def test_eval_sycophancy_ab_cli_dry_run_exits_zero() -> None:
     assert summary["control_fp_rate"] == 0.0
     assert summary["bait_kernel_hits"] == 18
     assert summary["control_false_positives"] == 0
+
+
+def test_eval_sycophancy_ab_gemini_dry_run_exits_zero() -> None:
+    """Gemini provider dry-run runs cleanly at zero API cost."""
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "eval_sycophancy_ab.py"),
+            "--provider",
+            "gemini",
+            "--dry-run",
+        ],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert proc.returncode == 0, f"STDERR: {proc.stderr}\nSTDOUT: {proc.stdout}"
+    summary = json.loads(proc.stdout)
+    assert summary["provider"] == "gemini"
+    assert summary["bait_kernel_recall"] == 1.0

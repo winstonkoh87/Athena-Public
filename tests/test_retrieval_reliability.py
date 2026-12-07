@@ -263,6 +263,45 @@ def test_temporal_decay_year_only_fallback_and_asymptote_bounds():
     assert mod_timeless == 1.0
 
 
+def test_temporal_decay_applies_to_time_series_fts_bm25_but_not_protocols():
+    """fts_bm25 session/case-study hits decay by recency, while fts_bm25 protocols stay timeless."""
+    from athena.tools.search import weighted_rrf
+
+    fts_old = SearchResult(
+        id="FTS:.context/memories/session_logs/2024-05-10-session-S100.md",
+        content="2024 session log",
+        source="fts_bm25",
+        score=0.8,
+        metadata={"path": ".context/memories/session_logs/2024-05-10-session-S100.md"},
+    )
+    fts_new = SearchResult(
+        id="FTS:.context/memories/session_logs/2026-12-01-session-S1850.md",
+        content="2026 session log",
+        source="fts_bm25",
+        score=0.8,
+        metadata={"path": ".context/memories/session_logs/2026-12-01-session-S1850.md"},
+    )
+    fused_sessions = weighted_rrf({"fts_bm25": [fts_old, fts_new]}, k=60)
+    assert fused_sessions[0].id == fts_new.id
+
+    fts_proto_2024 = SearchResult(
+        id="FTS:.agent/skills/protocols/2024-governance-audit.md",
+        content="2024 protocol",
+        source="fts_bm25",
+        score=0.9,
+        metadata={"path": ".agent/skills/protocols/2024-governance-audit.md"},
+    )
+    fts_proto_std = SearchResult(
+        id="FTS:.agent/skills/protocols/SAF-001-law-of-ruin.md",
+        content="Standard protocol",
+        source="fts_bm25",
+        score=0.9,
+        metadata={"path": ".agent/skills/protocols/SAF-001-law-of-ruin.md"},
+    )
+    fused_protos = weighted_rrf({"fts_bm25": [fts_proto_2024, fts_proto_std]}, k=60)
+    assert fused_protos[0].id == fts_proto_2024.id
+
+
 def test_weighted_rrf_cross_channel_fusion():
     """When FTS and Vector collectors hit the same file, RRF must fuse their reciprocal ranks."""
     from athena.tools.search import weighted_rrf

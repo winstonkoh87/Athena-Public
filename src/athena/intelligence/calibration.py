@@ -26,8 +26,12 @@ __all__ = [
     "parse_ledger",
     "validate_pre_registration",
     "fit_linear_shrinkage",
+    "apply_shrinkage",
+    "calibrate_probability",
     "compute_scores",
+    "compute_bilateral_scores",
     "domain_breakdown",
+    "append_prediction",
     "get_calibration_status",
     "format_calibration_report",
 ]
@@ -55,6 +59,10 @@ def parse_ledger(path: Path) -> list[dict[str, Any]]:
     patterns = {
         "claim": r"\*\*Claim\*\*:\s*(.+)",
         "probability": r"\*\*Probability\*\*:\s*([\d.]+)",
+        "operator_probability": r"\*\*Operator_Probability\*\*:\s*([\d.]+)",
+        "ai_probability": r"\*\*AI_Probability\*\*:\s*([\d.]+)",
+        "origin": r"\*\*Origin\*\*:\s*(.+)",
+        "substrate": r"\*\*Substrate\*\*:\s*(.+)",
         "deadline": r"\*\*Deadline\*\*:\s*(.+)",
         "domain": r"\*\*Domain\*\*:\s*(.+)",
         "rationale": r"\*\*Rationale\*\*:\s*(.+)",
@@ -81,9 +89,85 @@ def parse_ledger(path: Path) -> list[dict[str, Any]]:
         else:
             pred["probability"] = 0.5
 
+        for opt_prob_key in ("operator_probability", "ai_probability"):
+            if opt_prob_key in pred:
+                try:
+                    pred[opt_prob_key] = float(pred[opt_prob_key])
+                except ValueError:
+                    pred.pop(opt_prob_key, None)
+
+        for opt_str_key in ("origin", "substrate"):
+            if opt_str_key in pred:
+                cleaned = str(pred[opt_str_key]).strip().lower()
+                if cleaned and cleaned not in ("-", "—", "none", "n/a"):
+                    pred[opt_str_key] = cleaned
+                else:
+                    pred.pop(opt_str_key, None)
+
         predictions.append(pred)
 
     return predictions
+
+
+_SESSION_NUM_RE = re.compile(r"(?:^|[-_])session-(S)?0*(\d+)(?:[-_.]|$)", re.IGNORECASE)
+_ALT_SESSION_NUM_RE = re.compile(r"^S0*(\d+)(?:[-_.]|$)", re.IGNORECASE)
+_FNAME_ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+_FNAME_COMPACT_DATE_RE = re.compile(r"(?<!\d)(\d{4})(\d{2})(\d{2})(?!\d)")
+
+
+def _extract_filename_date(name: str) -> datetime | None:
+    """Extract YYYY-MM-DD or YYYYMMDD date from a session log filename."""
+    m_iso = _FNAME_ISO_DATE_RE.search(name)
+    if m_iso:
+        try:
+            return datetime.strptime(m_iso.group(1), "%Y-%m-%d")
+        except ValueError:
+            pass
+    m_compact = _FNAME_COMPACT_DATE_RE.search(name)
+    if m_compact:
+        try:
+            return datetime(
+                int(m_compact.group(1)),
+                int(m_compact.group(2)),
+                int(m_compact.group(3)),
+            )
+        except ValueError:
+            pass
+    return None
+
+
+def _build_session_date_index(log_dir: Path) -> dict[str, datetime]:
+    """Build exact session-number -> earliest date index across log_dir (recursive)."""
+    if not log_dir.exists():
+        return {}
+    ranked: dict[str, tuple[bool, datetime]] = {}
+    for log_file in log_dir.rglob("*.md"):
+        name = log_file.name
+        m = _SESSION_NUM_RE.search(name)
+        is_s_prefixed = False
+        raw_num: str | None = None
+        if m:
+            is_s_prefixed = bool(m.group(1))
+            raw_num = m.group(2)
+        else:
+            m_alt = _ALT_SESSION_NUM_RE.search(name)
+            if m_alt:
+                is_s_prefixed = True
+                raw_num = m_alt.group(1)
+        if raw_num is None:
+            continue
+        dt = _extract_filename_date(name)
+        if dt is None:
+            continue
+        key = str(int(raw_num))
+        prev = ranked.get(key)
+        if prev is None:
+            ranked[key] = (is_s_prefixed, dt)
+        else:
+            prev_s, prev_dt = prev
+            if (is_s_prefixed and not prev_s) or (is_s_prefixed == prev_s and dt < prev_dt):
+                ranked[key] = (is_s_prefixed, dt)
+    return {k: v[1] for k, v in ranked.items()}
 
 
 def validate_pre_registration(
@@ -92,6 +176,7 @@ def validate_pre_registration(
 ) -> list[str]:
     """Validate pre-registration integrity: predictions must be logged before resolution."""
     log_dir = session_log_dir or (PROJECT_ROOT / ".context" / "memories" / "session_logs")
+    session_dates = _build_session_date_index(log_dir)
     warnings: list[str] = []
 
     for p in predictions:
@@ -117,20 +202,12 @@ def validate_pre_registration(
             )
             continue
 
-        session_match = re.search(r"S(\d+)", source)
+        session_match = re.search(r"\bS0*(\d+)\b", source)
         source_date = None
 
         if session_match:
-            session_num = session_match.group(1)
-            if log_dir.exists():
-                for log_file in log_dir.glob(f"*session-*{session_num}.md"):
-                    fname_date = re.search(r"(\d{4}-\d{2}-\d{2})", log_file.name)
-                    if fname_date:
-                        try:
-                            source_date = datetime.strptime(fname_date.group(1), "%Y-%m-%d")
-                        except ValueError:
-                            pass
-                        break
+            session_key = str(int(session_match.group(1)))
+            source_date = session_dates.get(session_key)
         else:
             source_date_match = re.search(r"(\d{4}-\d{2}-\d{2})", source)
             if source_date_match:
@@ -275,6 +352,121 @@ def compute_scores(predictions: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def apply_shrinkage(prob: float, k: float) -> float:
+    """Apply linear calibration shrinkage p' = 0.5 + k * (p - 0.5), clamped to [0, 1]."""
+    shrunk = 0.5 + float(k) * (float(prob) - 0.5)
+    return round(max(0.0, min(1.0, shrunk)), 4)
+
+
+def compute_bilateral_scores(predictions: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute operator vs. AI prior attribution and per-substrate scores."""
+    outcome_map = {"true": 1.0, "false": 0.0, "partial": 0.5}
+    resolved = [
+        p for p in predictions
+        if str(p.get("outcome", "")).lower() in outcome_map
+    ]
+    attributed = [
+        p for p in resolved
+        if p.get("operator_probability") is not None and p.get("ai_probability") is not None
+    ]
+    attributed_n = len(attributed)
+    unattributed_n = len(resolved) - attributed_n
+
+    def _subset_metrics(items: list[dict[str, Any]]) -> dict[str, Any]:
+        if not items:
+            return {
+                "attributed_n": 0,
+                "operator_brier": None,
+                "ai_brier": None,
+                "joint_brier": None,
+                "disagreement_n": 0,
+                "operator_wins": 0,
+                "ai_wins": 0,
+                "ties": 0,
+            }
+        op_sq = 0.0
+        ai_sq = 0.0
+        joint_sq = 0.0
+        disagree_n = 0
+        op_wins = 0
+        ai_wins = 0
+        ties = 0
+        for p in items:
+            actual = outcome_map[str(p.get("outcome", "")).lower()]
+            op_p = float(p["operator_probability"])
+            ai_p = float(p["ai_probability"])
+            joint_p = float(p.get("probability", 0.5))
+            op_err = (op_p - actual) ** 2
+            ai_err = (ai_p - actual) ** 2
+            op_sq += op_err
+            ai_sq += ai_err
+            joint_sq += (joint_p - actual) ** 2
+            if abs(op_p - ai_p) >= 0.10 - 1e-12:
+                disagree_n += 1
+                if abs(op_err - ai_err) <= 1e-9:
+                    ties += 1
+                elif op_err < ai_err:
+                    op_wins += 1
+                else:
+                    ai_wins += 1
+        cnt = len(items)
+        return {
+            "attributed_n": cnt,
+            "operator_brier": round(op_sq / cnt, 4),
+            "ai_brier": round(ai_sq / cnt, 4),
+            "joint_brier": round(joint_sq / cnt, 4),
+            "disagreement_n": disagree_n,
+            "operator_wins": op_wins,
+            "ai_wins": ai_wins,
+            "ties": ties,
+        }
+
+    overall = _subset_metrics(attributed)
+
+    by_domain_items: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for p in attributed:
+        by_domain_items[str(p.get("domain", "unknown"))].append(p)
+
+    by_domain: dict[str, dict[str, Any]] = {}
+    for domain, items in sorted(by_domain_items.items()):
+        m = _subset_metrics(items)
+        n_dom = m["attributed_n"]
+        op_b = m["operator_brier"]
+        ai_b = m["ai_brier"]
+        if n_dom < 5 or op_b is None or ai_b is None:
+            posture = "insufficient_data"
+        elif ai_b + 0.05 < op_b:
+            posture = "ai_pushback_high"
+        elif op_b + 0.05 < ai_b:
+            posture = "operator_ground_lead"
+        else:
+            posture = "balanced"
+        m["recommended_posture"] = posture
+        by_domain[domain] = m
+
+    by_sub_items: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for p in resolved:
+        sub = p.get("substrate")
+        if sub:
+            by_sub_items[str(sub)].append(p)
+
+    by_substrate: dict[str, dict[str, Any]] = {}
+    for sub, items in sorted(by_sub_items.items()):
+        sub_scores = compute_scores(items)
+        by_substrate[sub] = {
+            "resolved": sub_scores["resolved"],
+            "brier": sub_scores["brier"],
+            "shrinkage": sub_scores["shrinkage"],
+        }
+
+    return {
+        **overall,
+        "unattributed_n": unattributed_n,
+        "by_domain": by_domain,
+        "by_substrate": by_substrate,
+    }
+
+
 def domain_breakdown(predictions: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Compute calibration scores grouped by domain."""
     by_domain: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -282,6 +474,140 @@ def domain_breakdown(predictions: list[dict[str, Any]]) -> dict[str, dict[str, A
         domain = str(p.get("domain", "unknown"))
         by_domain[domain].append(p)
     return {domain: compute_scores(preds) for domain, preds in by_domain.items()}
+
+
+def calibrate_probability(
+    prob: float,
+    domain: str | None = None,
+    *,
+    status: dict[str, Any] | None = None,
+    ledger_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Return raw vs. empirically shrunk probability using domain (if n>=5) or global k."""
+    raw_clamped = max(0.0, min(1.0, float(prob)))
+    cal_status = status if status is not None else get_calibration_status(ledger_path=ledger_path)
+    if cal_status.get("status") != "ok":
+        return {
+            "raw_prob": round(raw_clamped, 4),
+            "calibrated_prob": round(raw_clamped, 4),
+            "k": 1.0,
+            "shrinkage_source": "none",
+            "domain": domain,
+            "n": 0,
+            "sample_reliable": False,
+            "overconfidence_alert": False,
+        }
+
+    by_domain = cal_status.get("by_domain") or {}
+    dom_entry = by_domain.get(domain) if domain else None
+    if dom_entry and int(dom_entry.get("resolved", 0)) >= 5:
+        shrink_info = dom_entry.get("shrinkage") or {}
+        k_val = float(shrink_info.get("k", 1.0))
+        n_val = int(dom_entry.get("resolved", 0))
+        reliable = bool(dom_entry.get("sample_reliable", n_val >= MIN_RELIABLE_N))
+        source = "domain"
+    else:
+        shrink_info = cal_status.get("shrinkage") or {}
+        k_val = float(shrink_info.get("k", 1.0))
+        n_val = int(cal_status.get("resolved", 0))
+        reliable = bool(cal_status.get("sample_reliable", n_val >= MIN_RELIABLE_N))
+        source = "global"
+
+    calibrated = apply_shrinkage(raw_clamped, k_val)
+    overconf_alert = (abs(raw_clamped - 0.5) >= 0.25) and (not reliable or k_val < 0.75)
+    return {
+        "raw_prob": round(raw_clamped, 4),
+        "calibrated_prob": calibrated,
+        "k": round(k_val, 4),
+        "shrinkage_source": source,
+        "domain": domain,
+        "n": n_val,
+        "sample_reliable": reliable,
+        "overconfidence_alert": overconf_alert,
+    }
+
+
+def append_prediction(
+    ledger_path: Path,
+    *,
+    claim: str,
+    probability: float,
+    deadline: str,
+    domain: str,
+    rationale: str,
+    source: str,
+    operator_probability: float | None = None,
+    ai_probability: float | None = None,
+    origin: str | None = None,
+    substrate: str | None = None,
+) -> str:
+    """Append a new pre-registered CAL-NNN entry under Active Predictions and return its ID."""
+    prob = float(probability)
+    if not (0.0 <= prob <= 1.0):
+        raise ValueError(f"probability must be in [0.0, 1.0], got {probability}")
+    for opt_name, opt_val in (
+        ("operator_probability", operator_probability),
+        ("ai_probability", ai_probability),
+    ):
+        if opt_val is not None and not (0.0 <= float(opt_val) <= 1.0):
+            raise ValueError(f"{opt_name} must be in [0.0, 1.0], got {opt_val}")
+
+    existing_text = ledger_path.read_text(encoding="utf-8") if ledger_path.exists() else ""
+    existing_nums = [int(m) for m in re.findall(r"###\s+CAL-(\d+)", existing_text)]
+    next_num = (max(existing_nums) + 1) if existing_nums else 1
+    cal_id = f"CAL-{next_num:03d}"
+
+    src_clean = source.strip()
+    if not re.search(r"\d{4}-\d{2}-\d{2}|\bS\d+\b", src_clean):
+        today_iso = datetime.now().strftime("%Y-%m-%d")
+        src_clean = f"{src_clean} ({today_iso})" if src_clean else today_iso
+
+    lines = [
+        f"### {cal_id}",
+        f"- **Claim**: {claim.strip()}",
+        f"- **Probability**: {prob:.2f}",
+    ]
+    if operator_probability is not None:
+        lines.append(f"- **Operator_Probability**: {float(operator_probability):.2f}")
+    if ai_probability is not None:
+        lines.append(f"- **AI_Probability**: {float(ai_probability):.2f}")
+    if origin:
+        lines.append(f"- **Origin**: {origin.strip().lower()}")
+    if substrate:
+        lines.append(f"- **Substrate**: {substrate.strip().lower()}")
+    lines.extend([
+        f"- **Deadline**: {deadline.strip()}",
+        f"- **Domain**: {domain.strip().lower()}",
+        f"- **Rationale**: {rationale.strip()}",
+        f"- **Source**: {src_clean}",
+        "- **Outcome**: pending",
+        "- **Resolved**: -",
+    ])
+    block = "\n".join(lines) + "\n"
+
+    if not existing_text:
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text("# Calibration Ledger\n\n## Active Predictions\n\n" + block, encoding="utf-8")
+        return cal_id
+
+    active_idx = existing_text.find("## Active Predictions")
+    if active_idx != -1:
+        after_active = existing_text[active_idx:]
+        comment_end = after_active.find("-->")
+        resolved_rel = after_active.find("## Resolved Predictions")
+        if comment_end != -1 and (resolved_rel == -1 or comment_end < resolved_rel):
+            insert_at = active_idx + comment_end + len("-->")
+        else:
+            line_end = existing_text.find("\n", active_idx)
+            insert_at = line_end + 1 if line_end != -1 else len(existing_text)
+        prefix = existing_text[:insert_at].rstrip("\n")
+        suffix = existing_text[insert_at:].lstrip("\n")
+        new_text = prefix + "\n\n" + block + ("\n" + suffix if suffix else "")
+    else:
+        new_text = existing_text.rstrip("\n") + "\n\n" + block
+
+    ledger_path.write_text(new_text, encoding="utf-8")
+    return cal_id
 
 
 def get_calibration_status(
@@ -306,6 +632,7 @@ def get_calibration_status(
             "shrinkage": fit_linear_shrinkage([]),
             "sample_reliable": False,
             "by_domain": {},
+            "bilateral": compute_bilateral_scores([]),
             "overdue_ids": [],
             "overdue": [],
             "upcoming_ids": [],
@@ -316,6 +643,7 @@ def get_calibration_status(
     predictions = parse_ledger(path)
     scores = compute_scores(predictions)
     by_domain = domain_breakdown(predictions)
+    bilateral = compute_bilateral_scores(predictions)
     pre_reg_warnings = validate_pre_registration(predictions, session_log_dir=session_log_dir)
 
     today = (as_of or datetime.now().strftime("%Y-%m-%d"))[:10]
@@ -342,6 +670,7 @@ def get_calibration_status(
         "ledger_path": str(path),
         **scores,
         "by_domain": by_domain,
+        "bilateral": bilateral,
         "overdue_ids": [str(p["id"]) for p in overdue_items],
         "overdue": [_compact_item(p) for p in overdue_items],
         "upcoming_ids": [str(p["id"]) for p in upcoming_items],
@@ -442,6 +771,33 @@ def format_calibration_report(status: dict[str, Any]) -> str:
                 lines.append(f"    {domain:>12}: no resolved predictions yet")
     else:
         lines.append("  No resolved predictions yet. Resolve some and re-run.")
+
+    bilateral = status.get("bilateral") or {}
+    if status.get("resolved", 0) > 0:
+        attr_n = int(bilateral.get("attributed_n", 0))
+        unattr_n = int(bilateral.get("unattributed_n", 0))
+        lines.append("")
+        lines.append("  Bilateral Attribution:")
+        if attr_n > 0:
+            lines.append(
+                f"    Attributed: {attr_n} (unattributed: {unattr_n}) | "
+                f"Operator Brier={bilateral['operator_brier']:.4f} vs "
+                f"AI Brier={bilateral['ai_brier']:.4f}"
+            )
+            lines.append(
+                f"    Disagreements (>=0.10): {bilateral['disagreement_n']} "
+                f"(op wins={bilateral['operator_wins']}, ai wins={bilateral['ai_wins']}, "
+                f"ties={bilateral['ties']})"
+            )
+        else:
+            lines.append(
+                f"    Attributed: 0/{status['resolved']} resolved predictions "
+                "(add Operator_Probability & AI_Probability on new entries)."
+            )
+        by_sub = bilateral.get("by_substrate") or {}
+        if by_sub:
+            sub_parts = [f"{sub}={info['brier']:.4f}(n={info['resolved']})" for sub, info in by_sub.items()]
+            lines.append(f"    Substrates: {', '.join(sub_parts)}")
 
     overdue = status.get("overdue") or []
     if overdue:

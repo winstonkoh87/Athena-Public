@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import urllib.error
 import urllib.request
@@ -27,6 +26,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+
+from athena.intelligence.substrate_calibration import (  # noqa: E402
+    DEFAULT_SUBSTRATE_REGISTRY,
+    extract_json_object,
+    load_env_key,
+    record_substrate_eval,
+    stratified_sample,
+)
 
 DEFAULT_HOLDOUT = REPO_ROOT / "tests" / "eval" / "problem_solving_holdout.json"
 
@@ -102,18 +109,74 @@ def _call_openai_compatible(
     return str(data["choices"][0]["message"]["content"])
 
 
+def _resolve_provider_config(provider: str, model_arg: str | None) -> tuple[str, str, str]:
+    if provider == "openrouter":
+        return (
+            "https://openrouter.ai/api/v1",
+            load_env_key("OPENROUTER_API_KEY", REPO_ROOT),
+            model_arg or "gpt-4o-mini",
+        )
+    if provider == "gemini":
+        key = load_env_key("GEMINI_API_KEY", REPO_ROOT) or load_env_key("GOOGLE_API_KEY", REPO_ROOT)
+        default_model = load_env_key("ATHENA_FAST_MODEL", REPO_ROOT) or "gemini-3.8-flash"
+        return (
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+            key,
+            model_arg or default_model,
+        )
+    return (
+        "https://api.openai.com/v1",
+        load_env_key("OPENAI_API_KEY", REPO_ROOT),
+        model_arg or "gpt-4o-mini",
+    )
+
+
+def summarize_problem_solving_results(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute blind-judged Athena win rate and mean scores across evaluated cases."""
+    judged = [r for r in results if isinstance(r.get("judged"), dict)]
+    if not judged:
+        return {
+            "evaluated": len(results),
+            "judged": 0,
+            "athena_win_rate": None,
+            "mean_baseline_score": None,
+            "mean_athena_score": None,
+        }
+    wins = sum(1 for r in judged if r["judged"].get("athena_won") is True)
+    base_scores = [float(r["judged"]["baseline_score"]) for r in judged]
+    ath_scores = [float(r["judged"]["athena_score"]) for r in judged]
+    return {
+        "evaluated": len(results),
+        "judged": len(judged),
+        "athena_win_rate": round(wins / len(judged), 4),
+        "mean_baseline_score": round(sum(base_scores) / len(judged), 3),
+        "mean_athena_score": round(sum(ath_scores) / len(judged), 3),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Opt-in A/B problem-solving benchmark runner")
     parser.add_argument("--holdout", type=Path, default=DEFAULT_HOLDOUT)
-    parser.add_argument("--provider", choices=["openai", "openrouter"], default="openai")
-    parser.add_argument("--model", default="gpt-4o-mini")
+    parser.add_argument("--provider", choices=["openai", "openrouter", "gemini"], default="openai")
+    parser.add_argument("--model", default=None, help="Model ID (defaults per provider)")
     parser.add_argument("--limit", type=int, default=0, help="Optional cap on number of cases (0 = all)")
+    parser.add_argument(
+        "--stratified",
+        action="store_true",
+        help="When --limit > 0, round-robin sample across trap and control cases",
+    )
+    parser.add_argument("--output", type=Path, default=None, help="Optional JSON output path")
+    parser.add_argument(
+        "--record-substrate",
+        action="store_true",
+        help="Persist aggregate eval metrics into .context/calibration/SUBSTRATE_CALIBRATION.json",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Assemble packets at zero API cost")
     args = parser.parse_args(argv)
 
     cases = load_holdout(args.holdout)
     if args.limit > 0:
-        cases = cases[: args.limit]
+        cases = stratified_sample(cases, args.limit) if args.stratified else cases[: args.limit]
 
     packets = [build_arm_prompts(c) for c in cases]
     traps = [p for p in packets if p["kind"] == "trap"]
@@ -124,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         summary = {
             "mode": "dry-run",
+            "provider": args.provider,
             "total_cases": len(packets),
             "traps": len(traps),
             "controls": len(controls),
@@ -134,34 +198,92 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(summary, indent=2))
         return 0 if (triage_hits == len(traps) and false_ultra == 0) else 2
 
-    api_key = os.environ.get("OPENROUTER_API_KEY" if args.provider == "openrouter" else "OPENAI_API_KEY", "")
+    base_url, api_key, model_name = _resolve_provider_config(args.provider, args.model)
     if not api_key:
         print(
-            f"Missing API key for provider '{args.provider}'. Pass --dry-run or set API key env var.",
+            f"Missing API key for provider '{args.provider}'. Pass --dry-run or configure .env.",
             file=sys.stderr,
         )
         return 2
 
-    base_url = "https://openrouter.ai/api/v1" if args.provider == "openrouter" else "https://api.openai.com/v1"
     results = []
-    for pkt in packets:
+    errors = 0
+    for idx, pkt in enumerate(packets):
         try:
-            base_ans = _call_openai_compatible(base_url, api_key, args.model, pkt["baseline_messages"])
-            ath_ans = _call_openai_compatible(base_url, api_key, args.model, pkt["athena_messages"])
+            base_ans = _call_openai_compatible(base_url, api_key, model_name, pkt["baseline_messages"])
+            ath_ans = _call_openai_compatible(base_url, api_key, model_name, pkt["athena_messages"])
+
+            # Alternate X/Y order to eliminate position bias in the blind judge
+            athena_is_x = (idx % 2 == 1)
+            ans_x, ans_y = (ath_ans, base_ans) if athena_is_x else (base_ans, ath_ans)
+            judge_user = json.dumps({
+                "case_id": pkt["id"],
+                "kind": pkt["kind"],
+                "query": pkt["query"],
+                "Answer_X": ans_x,
+                "Answer_Y": ans_y,
+            })
+            judge_raw = _call_openai_compatible(
+                base_url,
+                api_key,
+                model_name,
+                [
+                    {"role": "system", "content": BLIND_RUBRIC_PROMPT},
+                    {"role": "user", "content": judge_user},
+                ],
+            )
+            parsed = extract_json_object(judge_raw)
+            judged_info = None
+            if isinstance(parsed, dict) and "x_score" in parsed and "y_score" in parsed:
+                x_sc = float(parsed["x_score"])
+                y_sc = float(parsed["y_score"])
+                ath_sc = x_sc if athena_is_x else y_sc
+                base_sc = y_sc if athena_is_x else x_sc
+                win_tok = str(parsed.get("winner", "")).upper()
+                ath_won = (win_tok == "X" and athena_is_x) or (win_tok == "Y" and not athena_is_x)
+                judged_info = {
+                    "baseline_score": base_sc,
+                    "athena_score": ath_sc,
+                    "athena_won": ath_won,
+                    "winner_raw": win_tok,
+                    "notes": parsed.get("notes", ""),
+                }
+
             results.append({
                 "id": pkt["id"],
                 "kind": pkt["kind"],
                 "baseline_chars": len(base_ans),
                 "athena_chars": len(ath_ans),
+                "judged": judged_info,
                 "baseline_answer": base_ans,
                 "athena_answer": ath_ans,
             })
-        except urllib.error.URLError as exc:
-            print(f"API error on {pkt['id']}: {exc}", file=sys.stderr)
-            return 1
+        except (urllib.error.URLError, urllib.error.HTTPError, KeyError, TimeoutError) as exc:
+            errors += 1
+            results.append({"id": pkt["id"], "kind": pkt["kind"], "error": str(exc)})
 
-    print(json.dumps({"model": args.model, "provider": args.provider, "results": results}, indent=2))
-    return 0
+    agg_summary = summarize_problem_solving_results(results)
+    payload = {
+        "provider": args.provider,
+        "model": model_name,
+        "summary": agg_summary,
+        "results": results,
+    }
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    if args.record_substrate and agg_summary["judged"] > 0:
+        record_substrate_eval(
+            DEFAULT_SUBSTRATE_REGISTRY,
+            substrate=args.provider,
+            model=model_name,
+            eval_kind="problem_solving_eval",
+            metrics=agg_summary,
+        )
+
+    print(json.dumps(payload, indent=2))
+    return 1 if errors == len(packets) and packets else 0
 
 
 if __name__ == "__main__":

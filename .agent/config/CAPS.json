@@ -1,6 +1,6 @@
 {
   "_comment": "Canonical inventory counts for Project Athena. Single source of truth for pre-commit caps, audit asserts, and AGENTS.md regeneration. Update via .agent/scripts/sync_agents_md.py (runs automatically: pre-commit Gate 4 + shutdown.py Phase 1.5), not by hand.",
-  "_generated": "2026-12-07",
+  "_generated": "2026-12-08",
   "_generator": "S411 sync_agents_md.py automation (TD-028)",
   "version": {
     "framework": "v8.2-stable",
@@ -28,19 +28,19 @@
     "cap_policy": "Workflows are uncapped as of v9.8.0. Domain workflows are dormant by default (_domain/ tier) and only activate on query match. The constraint is attention budget, not inventory size. TD-017 is now structurally resolved."
   },
   "canonical": {
-    "total_entries": 19,
+    "total_entries": 20,
     "cap": "uncapped",
     "cap_policy": "Entry count is uncapped as of 2026-05-07 (GTO alignment with protocols/workflows). The constraint is boot-load attention budget (~35K token ceiling / ~140KB), not entry count. Staleness thresholds (3mo/6mo) + quarterly /audit-canonical are the quality gates. Tiered loading ensures only relevant entries enter context per session.",
     "attention_budget_ceiling_tokens": 35000,
     "attention_budget_ceiling_bytes": 140000,
-    "current_bytes": 6553,
-    "current_utilization_pct": 4.7,
-    "tier_1_always_boot": 14,
+    "current_bytes": 8279,
+    "current_utilization_pct": 5.9,
+    "tier_1_always_boot": 15,
     "tier_2_domain_triggered": 5,
     "tier_3_on_demand": 0,
-    "boot_savings_pct": 23,
+    "boot_savings_pct": 18,
     "tier_map_path": ".agent/telemetry/tier_map.json",
-    "full_file_bytes": 44625
+    "full_file_bytes": 47340
   },
   "context_files": {
     "glossary": ".context/glossary.md",
@@ -54,7 +54,7 @@
   },
   "scripts": 297,
   "memories": {
-    "total_files": 6380,
+    "total_files": 6390,
     "path": ".context/memories/"
   },
   "paths": {
