@@ -239,3 +239,71 @@ def test_frame_open_emits_non_breaking_overconfidence_advisory(
     adv = out["overconfidence_advisory"]
     assert adv["max_prior"] == pytest.approx(0.85, abs=1e-4)
     assert "DEC-140" in adv["message"]
+
+
+def test_format_calibration_report_emits_overconfidence_advisory(tmp_path: Path) -> None:
+    from athena.intelligence.calibration import (
+        format_calibration_report,
+        get_calibration_status,
+    )
+
+    miscal_ledger = tmp_path / "miscal.md"
+    miscal_ledger.write_text(
+        """# Calibration Ledger
+
+### CAL-001
+- **Claim**: Overconfident miss 1
+- **Probability**: 0.90
+- **Deadline**: 2026-01-10
+- **Domain**: technical
+- **Source**: session 2026-01-01
+- **Outcome**: false
+- **Resolved**: 2026-01-11
+
+### CAL-002
+- **Claim**: Overconfident miss 2
+- **Probability**: 0.80
+- **Deadline**: 2026-01-15
+- **Domain**: technical
+- **Source**: session 2026-01-02
+- **Outcome**: false
+- **Resolved**: 2026-01-16
+""",
+        encoding="utf-8",
+    )
+    miscal_report = format_calibration_report(get_calibration_status(ledger_path=miscal_ledger, as_of="2026-12-07"))
+    assert "OVERCONFIDENCE ADVISORY" in miscal_report
+    assert "$" not in miscal_report
+
+    good_ledger = tmp_path / "good.md"
+    good_ledger.write_text(
+        """# Calibration Ledger
+
+### CAL-001
+- **Claim**: Calibrated hit
+- **Probability**: 0.80
+- **Deadline**: 2026-01-10
+- **Domain**: technical
+- **Source**: session 2026-01-01
+- **Outcome**: true
+- **Resolved**: 2026-01-11
+""",
+        encoding="utf-8",
+    )
+    good_report = format_calibration_report(get_calibration_status(ledger_path=good_ledger, as_of="2026-12-07"))
+    # At 0.80 actual 1.00 (gap 0.20) vs 0.80: wait - use 0.70 or check well-calibrated bucket (0.8 with 4/5 = 0.80)
+    # Use 5 entries at 0.80 (4 true, 1 false -> actual 0.80, gap 0.00)
+    good_ledger.write_text(
+        "\n".join(
+            [
+                "# Calibration Ledger",
+                *[
+                    f"\n### CAL-00{i}\n- **Claim**: Item {i}\n- **Probability**: 0.80\n- **Deadline**: 2026-01-10\n- **Domain**: technical\n- **Source**: session 2026-01-01\n- **Outcome**: {'true' if i < 5 else 'false'}\n- **Resolved**: 2026-01-11\n"
+                    for i in range(1, 6)
+                ],
+            ]
+        ),
+        encoding="utf-8",
+    )
+    good_report = format_calibration_report(get_calibration_status(ledger_path=good_ledger, as_of="2026-12-07"))
+    assert "OVERCONFIDENCE ADVISORY" not in good_report

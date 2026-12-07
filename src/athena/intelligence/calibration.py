@@ -411,6 +411,7 @@ def format_calibration_report(status: dict[str, Any]) -> str:
             lines.append("  Calibration Buckets:")
             lines.append(f"  {'Predicted':>10} {'Actual':>8} {'N':>4} {'Gap':>6}")
             lines.append(f"  {'-' * 10} {'-' * 8} {'-' * 4} {'-' * 6}")
+            extreme_miscal: list[str] = []
             for _, data in sorted(cal_buckets.items()):
                 gap_marker = " [!]" if data["gap"] > 0.15 else ""
                 lines.append(
@@ -418,6 +419,16 @@ def format_calibration_report(status: dict[str, Any]) -> str:
                     f"{data['actual']:>8.3f} "
                     f"{data['n']:>4} "
                     f"{data['gap']:>6.3f}{gap_marker}"
+                )
+                if (data["predicted"] >= 0.8 or data["predicted"] <= 0.2) and data["gap"] > 0.15:
+                    extreme_miscal.append(
+                        f"p={data['predicted']:.1f} -> actual={data['actual']:.1%} (n={data['n']})"
+                    )
+            if extreme_miscal:
+                k_val = shrinkage.get("k")
+                k_note = f" | shrinkage k={k_val:.3f}" if k_val is not None else ""
+                lines.append(
+                    f"  [!] OVERCONFIDENCE ADVISORY: extreme buckets miscalibrated ({', '.join(extreme_miscal)}{k_note})"
                 )
             lines.append("")
 

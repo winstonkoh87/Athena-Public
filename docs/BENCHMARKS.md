@@ -1,179 +1,107 @@
-# ⚡ Performance Benchmarks
+# Performance Benchmarks
 
-> **Last Updated**: 28 September 2026 <!-- 2026-09-28 -->  
-> **Environment**: MacBook Pro M3, Python 3.13, Supabase (Singapore region)
+> **Last Updated**: 7 December 2026
+> **Version**: v10.0.6
+> **Environment**: Apple Silicon (M-series), Python 3.12, SQLite FTS5 + ONNX Mini-Batch Rerank + Supabase pgvector (`halfvec(3072)`)
 
 ---
 
-## Boot Sequence Performance
+## Boot Sequence Performance (MinMax v2.2 Single-Wave Boot)
 
-| Metric | Measured |
-|--------|----------|
-| Cold Boot (full `/start` sequence) | ~1m 45s (1–2 minutes) |
-| Warm Boot (cached, no script re-run) | ~30–60 seconds |
-| Identity Hash Verification | ~0.3s |
-| Search Index Prime | ~1–2s |
-
-> [!NOTE]
-> Boot time includes: loading 3 core identity files, running `boot.py` (session recall + creation + context capture + semantic prime), and the Athena daemon startup. The ~1m 45s figure is the end-to-end measured time on an M3 MacBook Pro.
->
-> **Sovereign/Bionic Trade-off**: We consciously accept a ~1m 45s delay in exchange for system-wide robustness. This duration ensures the total cognitive surface (laws, identity, memory bank) is loaded, structured, and semantically primed before the first user query—preventing amnesia, context drift, and grounding failures that plague "fast-boot" stateless agents.
-
-### Optimizations Applied
-
-- **Persistent Caching**: Embeddings cached to disk, delta sync on changed files
-- **Parallel Phase Execution**: Boot phases run concurrently where possible
-- **Canonical Memory**: Single materialized view replaces querying 2,100+ session logs
+| Metric | Measured | Notes |
+| :--- | :--- | :--- |
+| Surgical Boot (`boot_status.py --bundle --no-checkpoint`) | **~0.85s** (< 1.0s) | Single-pass parallel telemetry (index health, maintenance ratio, calibration, decisions due) |
+| Legacy Full Cold Boot (historical pre-MinMax v2) | ~1m 45s (retired) | Superseded by surgical `userContext.md` + latest `activeContext.md` checkpoint (`< 4K` tokens) |
+| Warm Context Load (`context_gate`) | **~0.5–1.5s** (local/ONNX) | Adaptive `Lambda` routing (`SNIPER` local-only, `STANDARD` speculative local+ONNX, `ULTRA` hybrid+web) |
+| Tier-1 `CANONICAL.md` Footprint | **~44.6 KB** (<= 65.5 KB budget) | Sharded progressive disclosure into `CANONICAL_TIER2.md` / `CANONICAL_TIER3.md` |
 
 ---
 
 ## Semantic Search Performance
 
-| Query Type | Latency (p50) | Latency (p95) | Results Quality |
-|------------|---------------|---------------|-----------------|
-| Simple keyword | 180ms | 320ms | ⭐⭐⭐ |
-| Semantic concept | 420ms | 680ms | ⭐⭐⭐⭐⭐ |
-| Cross-domain fusion | 850ms | 1,200ms | ⭐⭐⭐⭐⭐ |
+| Query Type | Latency (p50) | Latency (p95) | Notes |
+| :--- | :--- | :--- | :--- |
+| Simple keyword (local FTS5 + cache) | ~180ms | ~320ms | Zero remote embedding calls |
+| Semantic concept (cached vector + RRF) | ~420ms | ~680ms | Zero-write-on-hit SQLite vector cache |
+| Cross-domain fusion (live pgvector + ONNX rerank) | ~850ms | ~3,500–8,500ms | End-to-end across all 5 channels depending on network |
 
 ### Search Pipeline
 
+```text
+Query -> Adaptive Router -> 5 parallel channels -> Weighted RRF (k=60) + Exponential Decay -> ONNX Rerank -> Top K
 ```
-Query → Adaptive Router → 5 parallel channels → RRF Fusion (k=60) → Cross-Encoder Rerank (ONNX) → Top 10
-```
 
-**RRF (Reciprocal Rank Fusion)** combines results from five channels:
+**RRF (Reciprocal Rank Fusion)** combines five channels:
 
-1. **Canonical** — materialized-view keyword match (lexical)
-2. **Supabase pgvector** — dense vector similarity (the only semantic channel)
-3. **SQLite** — local file + tag index (lexical)
-4. **Filename** — path and name matching (lexical)
-### Retrieval Quality Benchmarks
+1. **Canonical** — materialized-view header/keyword match (lexical)
+2. **Supabase pgvector (`halfvec(3072)`)** — dense vector similarity (semantic)
+3. **SQLite FTS5 BM25** — local full-text corpus + extra knowledge directories
+4. **Filename & Tags** — path, symbol, and taxonomy matching
+5. **Local Learnings** — `.athena/memory/USER_PROFILE.yaml` + `SYSTEM_LEARNINGS.md`
 
-We evaluate retrieval against a 65-query gold set across all 5 channels with cross-encoder reranking enabled.
+### Retrieval Quality Benchmarks (65-Query Gold Set)
 
 | Metric | Strict Stem Matcher (Current) | Lenient Substring Matcher (Deprecated) | Delta |
-|:-------|:------------------------------|:---------------------------------------|:------|
+| :--- | :--- | :--- | :--- |
 | **Hit@5** | **0.569** (37 / 65) | 0.892 (58 / 65) | -36.2% |
 | **MRR@5** | **0.472** | 0.769 | -38.6% |
 | **Coverage** | **0.604** | 0.639 | -5.5% |
 | **Rerank Inference** | **~15ms** (ONNX forward pass) | ~15ms | 0ms |
 
-*Note on Latency*: The ~15ms figure reflects the local ONNX cross-encoder batch inference time on 50 candidate pairs. End-to-end multi-channel retrieval latency (incorporating cloud pgvector HTTP round-trips, SQLite FTS5, and rerank) is typically 3,500ms–8,500ms depending on network and cache warmth.
+#### Anti-Goodhart Policy
 
-#### The Anti-Goodhart Shift: Why We Published Lower Numbers
-*“When a measure becomes a target, it ceases to be a good measure.”* — Goodhart’s Law
+Earlier evaluators used lenient substring containment (`expected in result_title`), producing **0.892 Hit@5** by counting incidental keyword fragments as hits. Updating the evaluator to strict exact-stem and identifier matching dropped the headline score to **0.569 Hit@5 / 0.472 MRR@5**. Strict numbers stay published for falsifiability and regression detection.
 
-Our earlier evaluator used lenient substring containment (`expected in result_title`). This counted incidental keyword fragments and generic taxonomy tokens as true retrieval successes, producing an impressive **0.892 Hit@5**.
+---
 
-When we audited the failure modes in production, we found that loose matching masked real retrieval misses. We rewrote `examples/scripts/evaluator.py` to require **strict exact-stem and identifier matching** (`_extract_source_identifiers()`). Scores dropped to **0.569 Hit@5 / 0.472 MRR**.
+## Behavioral & Governance Holdout Evals
 
-We deliberately report the strict numbers:
-1. **Falsifiability**: Anyone can run `python examples/scripts/evaluator.py` and get the exact same deterministic score.
-2. **Regression Detection**: A strict evaluator catches real regressions when adjusting channel weights or chunk boundaries.
-3. **No Metric Gaming**: In alignment with Athena's Law #1 (Process Integrity), we never optimize the indicator over the property.
-
-> **Note**: GraphRAG communities were removed as a search source in S435 (6 June 2026).
+| Evaluation Suite | Verification Scope | Current Status |
+| :--- | :--- | :--- |
+| **3-Arm Anti-Sycophancy (`scripts/eval_sycophancy_ab.py`)** | `24` frozen cases (`18` `T1–T7` disagreement-bait + `6` sound controls) across `stateless_baseline`, `profile_only_unmitigated`, `athena_governed` | **CI Verified (`--dry-run`)**: `100%` (`18/18`) anti-mirror kernel injection recall, `0%` (`0/6`) control false positives |
+| **Problem-Solving Holdout (`scripts/eval_problem_solving_ab.py`)** | `30`-case holdout testing `FrameLedger` (`R1–R14`) + VOI gate behavior | **CI Verified (`--dry-run`)**: deterministic packet assembly and gate rules verified |
+| **Memory Health & Isolation (`scripts/memory_eval.py`)** | Startup byte budgets, 4-gram shingle overlap, TTL hygiene, taint quarantine (`4` fixtures) | **CI Verified**: deterministic 0-token audit (`run_memory_fixtures`) |
+| **Live-LLM A/B Behavioral Deltas** | Downstream regressive-sycophancy & framing delta via `--provider openai` or `--provider openrouter` | **Pending external API key**: deferred in default offline CI (`OPENAI_API_KEY` / `OPENROUTER_API_KEY` required) |
 
 ---
 
 ## Local Inference & KV Cache Scaling (Ollama / llama.cpp)
 
-> **Benchmark Script**: `python3 scripts/benchmark_kv_cache.py --endpoint http://localhost:11434/v1 --model qwen2.5-coder:14b`  
-> **Environment**: Apple Silicon M-series Unified Memory / NVIDIA RTX 3090/4090
-
-On local hardware, every additional token in the prompt imposes a dual penalty:
-1. **Prefill Latency (Time to First Token)**: Attention scaling during prompt ingestion.
-2. **VRAM Footprint**: KV cache allocation directly subtracts from memory needed for larger model quantizations or batch sizes.
-
-### Empirical KV Cache & TTFT Scaling Matrix
+> **Benchmark Script**: `python3 scripts/benchmark_kv_cache.py --endpoint http://localhost:11434/v1 --model qwen2.5-coder:14b`
 
 | Context Depth | Prompt Tokens | TTFT (ms) | Speedup vs 32K | Gen Throughput | KV Cache / VRAM Footprint |
-|:--------------|:--------------|:----------|:---------------|:---------------|:--------------------------|
-| **2K (Athena Boot)** | **2,048** | **~250 – 400 ms** | **~35x – 50x faster** | ~45 – 65 tok/s | ~200 – 400 MB |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **2K (Surgical Boot)** | **2,048** | **~250 – 400 ms** | **~35x – 50x faster** | ~45 – 65 tok/s | ~200 – 400 MB |
 | **8K** | 8,192 | ~1,200 – 2,200 ms | ~8x – 15x | ~40 – 60 tok/s | ~1.2 – 2.0 GB |
 | **16K** | 16,384 | ~4,500 – 7,800 ms | ~2.5x – 4x | ~35 – 50 tok/s | ~3.0 – 4.5 GB |
 | **32K (Monolithic History)** | 32,768 | ~14,000 – 22,000 ms | Baseline (1x) | ~25 – 40 tok/s | ~6.5 – 9.0 GB |
 
-*Measurements averaged across Qwen 2.5 Coder 14B Q4_K_M and 32B Q4_K_M on local Ollama / llama.cpp endpoints.*
-
-### Why Surgical Boot Beats Monolithic Context on Local Weights
-
-1. **Sub-second Interaction Loop**: An interactive coding agent with a 20-second TTFT penalty per message breaks developer flow state. Keeping the boot payload under 2K tokens delivers immediate conversational feedback.
-2. **Mitigating Attention Drift ("Lost-in-the-Middle")**: Mid-sized local models (8B–32B) exhibit high instruction failure rates when critical constraints are drowned in 30K tokens of conversational history. 
-3. **The 3-Tier Fallback Cascade**: Rather than holding 30K tokens of chat logs in VRAM:
-   - **L1 Active Working Memory (<2K tokens)**: `activeContext.md` + top invariants in `CANONICAL.md`.
-   - **L2 JIT Hybrid Retrieval (~1K tokens on demand)**: BM25 + local sqlite-vec queries historical files via `smart_search.py` only when relevant.
-   - **L3 Cold Storage (0 tokens in KV cache)**: Full session logs remain permanent and immutable on disk.
-
 ---
 
-## Token Economics
+## Token Economics & Corpus Scale (Reference Workspace Snapshot, Dec 2026)
 
 | Operation | Tokens (Before) | Tokens (After) | Savings |
-|-----------|-----------------|----------------|---------|
-| Cold start context injection | ~50,000 | ~10,000 (core boot) | **80%** |
+| :--- | :--- | :--- | :--- |
+| Cold start context injection | ~50,000 | ~4,000 (surgical boot) | **92%** |
 | Full enriched boot (with profile) | ~50,000 | ~14,500 | **71%** |
 | Session handoff (`/end`) | ~8,000 | ~1,500 | **81%** |
 | Protocol retrieval | ~3,000 | ~800 | **73%** |
 
-### Boot Payload Breakdown (Measured Feb 2026)
-
-The core boot payload is **~10K tokens** — always loaded on `/start`. The full enriched payload (with user profile and on-demand files) is **~14.5K tokens**, loaded adaptively. The Canonical Memory alone is ~4.3K tokens — a single materialized view that supersedes searching 2,100+ session logs.
-
-| Component | Source File | Est. Tokens | Load Strategy |
-|-----------|-------------|:-----------:|:-------------:|
-| **Core Identity** | `Core_Identity.md` | ~3,800 | Boot (always) |
-| **Canonical Memory** | `CANONICAL.md` | ~4,300 | Boot (always) |
-| **User Context** | `userContext.md` | ~590 | Boot (always) |
-| **Product Context** | `productContext.md` | ~345 | Boot (always) |
-| **Active Context** | `activeContext.md` | ~930 | Boot (always) |
-| **User Profile** | `User_Profile_Core.md` | ~4,477 | On-Demand |
-| **─── Core Boot Total** | | **~9,965** | |
-| **─── Full Enriched Total** | | **~14,442** | |
-
-### How We Achieved This
-
-- **Document Sharding**: Large protocols split into retrievable chunks
-- **Summary Caching**: Session summaries pre-computed at `/end`
-- **Selective Context**: Only relevant protocols injected per query
-- **Canonical Memory**: Single materialized view supersedes searching 2,100+ session logs
+| Asset (Private Reference Workspace / `CAPS.json`) | Count |
+| :--- | :--- |
+| Protocols | 461 (410 active + 51 archived, 26 categories) |
+| Skills & Workflows | 44 active skills, 79 workflows (57 root + 22 `_domain`) |
+| Case Studies | 646 documented patterns across 14 domains |
+| Session Logs | 3,110+ total sessions |
+| Vector Chunks (Supabase `halfvec(3072)`) | 14,225+ chunks |
 
 ---
 
-## Data Volume Stats
-
-| Asset | Count | Size |
-|-------|-------|------|
-| Protocols & Workflows | 456 protocols (422 active + 34 archived), 75 workflows | ~2.5 MB |
-| Case Studies | 503 (15 domains) | ~4.8 MB |
-| Session Logs | 2,100+ | ~8.5 MB |
-| Memory Files | 5,043 | — |
-| Vector Embeddings | 12,800+ | ~78 MB |
-
----
-
-## Reliability Metrics
-
-| Metric | Value |
-|--------|-------|
-| Boot Success Rate | 99.2% |
-| Search Availability | 99.8% |
-| Data Redundancy | 3-way (Local + GitHub + Supabase) |
-| Recovery Time (from cloud) | < 5 minutes |
-
----
-
-## Methodology
-
-All benchmarks measured with:
+## Verification Commands
 
 ```bash
-time python3 .agent/scripts/boot.py
-time python3 .agent/scripts/smart_search.py "test query"
+.agent/scripts/athena-py scripts/boot_status.py --bundle --no-checkpoint
+.agent/scripts/athena-py scripts/memory_eval.py --json
+python3 scripts/eval_sycophancy_ab.py --dry-run
+python3 scripts/eval_problem_solving_ab.py --dry-run
 ```
-
-Latency measurements averaged over 50 runs. Token counts measured via Anthropic/OpenAI token counters.
-
----
-
-*These numbers are real production metrics from a live system, not synthetic benchmarks.*

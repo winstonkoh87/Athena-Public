@@ -61,3 +61,20 @@ def test_manifest_mutant_detection() -> None:
     del mutant_entry["does_not"]
     with pytest.raises(KeyError):
         _ = mutant_entry["does_not"]
+
+
+def test_capabilities_cli_does_not_write_production_receipts(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parent.parent
+    prod_receipts = repo_root / ".athena" / "decision_receipts.jsonl"
+    before_bytes = prod_receipts.read_bytes() if prod_receipts.exists() else None
+
+    rc = main(["--capabilities"])
+    assert rc == 0
+    _ = capsys.readouterr()
+
+    after_bytes = prod_receipts.read_bytes() if prod_receipts.exists() else None
+    assert after_bytes == before_bytes
