@@ -48,6 +48,7 @@ SURFACES: list[tuple[str, str, str]] = [
     # Both copies carry a version heading and both drifted independently.
     ("docs/ARCHITECTURE.md", r"(?:\*\*Version\*\*|Version):\s*v([0-9][0-9A-Za-z.\-]*)", "architecture heading"),
     ("ARCHITECTURE.md", r"(?:\*\*Version\*\*|Version):\s*v([0-9][0-9A-Za-z.\-]*)", "architecture heading (root copy)"),
+    ("docs/BENCHMARKS.md", r"\*\*Version\*\*:\s*v([0-9][0-9A-Za-z.\-]*)", "benchmarks heading"),
     ("docs/ENGINEERING_DEPTH.md", r"\*\*Version\*\*:\s*v([0-9][0-9A-Za-z.\-]*)", "engineering-depth heading"),
     ("docs/KNOWLEDGE_GRAPH.md", r"\*\*Version\*\*:\s*v([0-9][0-9A-Za-z.\-]*)", "knowledge-graph heading"),
     ("docs/DEMO.md", r"ATHENA BOOT SEQUENCE v([0-9][0-9A-Za-z.\-]*)", "demo boot banner"),
@@ -136,6 +137,9 @@ EXEMPTIONS: list[tuple[str, str, str]] = [
      "metrics with dollar signs and version-shaped numbers — never a version declaration"),
     (".context/CANONICAL_ARCHIVE.md", r".",
      "bitemporal archive of superseded CANONICAL.md entries — historical snapshots by construction"),
+    (".context/CANONICAL_TIER*.md", r".",
+     "progressive-disclosure shards of CANONICAL.md — historical frameworks and "
+     "version-shaped metrics, never a system version declaration"),
 
     # Wiki pages carry per-page version stamps, pinned to their publication date.
     ("docs/wiki/*", r".",
