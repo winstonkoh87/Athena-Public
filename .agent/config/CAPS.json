@@ -1,6 +1,6 @@
 {
   "_comment": "Canonical inventory counts for Project Athena. Single source of truth for pre-commit caps, audit asserts, and AGENTS.md regeneration. Update via .agent/scripts/sync_agents_md.py (runs automatically: pre-commit Gate 4 + shutdown.py Phase 1.5), not by hand.",
-  "_generated": "2026-12-08",
+  "_generated": "2026-12-11",
   "_generator": "S411 sync_agents_md.py automation (TD-028)",
   "version": {
     "framework": "v8.2-stable",
@@ -52,9 +52,9 @@
     "retrieval_audit_script": ".agent/scripts/retrieval_audit.py",
     "canonical_tier_analysis": ".agent/scripts/canonical_tier_analysis.py"
   },
-  "scripts": 297,
+  "scripts": 298,
   "memories": {
-    "total_files": 6390,
+    "total_files": 6454,
     "path": ".context/memories/"
   },
   "paths": {
@@ -80,8 +80,8 @@
     "scripts": "find .agent/scripts -type f | wc -l"
   },
   "case_studies": {
-    "total_files": 646,
-    "uppercase_convention": 646,
-    "note": "646 CS-*.md files across 14 domains. See CASE_STUDY_INDEX.md."
+    "total_files": 651,
+    "uppercase_convention": 651,
+    "note": "651 CS-*.md files across 14 domains. See CASE_STUDY_INDEX.md."
   }
 }

@@ -153,7 +153,7 @@ Athena is not just a prompt pack — it ships executable Python engines and two 
 | **Pre-registered problem framing** — Lite/Strict `frame_open`, `R1–R14` gates & holdout eval | ✅ Shipped (`code-available`) | [`frame_ledger.py`](src/athena/intelligence/frame_ledger.py) & [`tests/test_problem_solving_holdout.py`](tests/test_problem_solving_holdout.py) (30-case holdout + calibration) |
 | **Governed autonomy** — hooks block destructive commands, ungrounded claims, and secrets | ✅ Shipped (partial) | Fail-closed PreToolUse hooks (`"onFailure": "block"`, exit `2` on malformed input) guard shlex-tokenized ruin (`rm -rf` / `find -delete` / `mv` / force-push / `reset --hard` / `shutil.rmtree`), secrets, and tainted-memory writes ([tests/test_ruin_structured.py](tests/test_ruin_structured.py), [tests/test_memory_hardening.py](tests/test_memory_hardening.py)); shell indirection bypasses are [known and tracked](docs/TECH_DEBT.md#p2-bash-guard-shell-indirection-boundaries) |
 | **Claim & citation tracing** — verifying numeric claims, denials, and cited repo paths | 🟡 Partial | GTO `GTO-xxxxxxxx` numeric receipts, opt-in universal-negative gate (`.agent/scripts/hook_epistemic_gate.py`), and PostToolUse diff lint (`.agent/scripts/hook_post_edit_lint.py`); general prose claim-entailment is *not* solved |
-| **Compounding personalization** — session 2,000 recalls session 5 | 🟡 N=1 evidence | 2,100+ sessions, 410 active protocols, and 642 case studies by the author; no multi-user study |
+| **Compounding personalization** — session 3,000 recalls session 5 | 🟡 N=1 evidence | 3,200+ sessions, 410 active protocols, and 651 case studies by the author; no multi-user study |
 | **Anti-sycophancy** — personalization doesn't silently increase agreement | 🟡 Partial mitigation | Code-enforced meta-awareness gate (Claude Code hook + MCP `context_gate` bridge; 24-case holdout in [`tests/test_sycophancy_holdout.py`](tests/test_sycophancy_holdout.py) verifies `18/18` bait kernel injection & `0/6` false positives); downstream LLM behavior & hookless IDEs remain partial — see [honest limits](docs/ENGINEERING_DEPTH.md#6-anti-sycophancy-architecture--honest-limits) |
 
 > **Why publish this table?** Because the failure mode of this product category is self-mythologizing — describing aspirations in the present tense. Athena's own convention ([Epistemic Status](examples/workflows/references/_shared_extended.md#1-epistemic-status-convention-s534--anti-self-mythologizing)) requires labeling every mechanism as `code-enforced`, `code-available`, `agent-discretion`, or `aspirational`. This table is that convention applied to the README.
@@ -246,7 +246,7 @@ The codebase uses `ruff` for linting, `pytest` for tests, and CI must pass befor
 
 **MIT License** · [Contributing](.github/CONTRIBUTING.md) · [Safety](SAFETY.md) · [Security Policy](.github/SECURITY.md) · [Security Model](docs/SECURITY.md) · [Code of Conduct](.github/CODE_OF_CONDUCT.md) · [Support](.github/SUPPORT.md) · [Accessibility](.github/ACCESSIBILITY.md)
 
-Built and battle-tested solo across 2,100+ sessions by [Winston Koh](https://winstonkoh87.com).
+Built and battle-tested solo across 3,200+ sessions by [Winston Koh](https://winstonkoh87.com).
 
 *Clone it. Boot it. Make it yours.*
 

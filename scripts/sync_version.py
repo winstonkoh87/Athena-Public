@@ -126,6 +126,8 @@ EXEMPTIONS: list[tuple[str, str, str]] = [
      "case studies, insights, strategic notes — historical by construction"),
     (".context/specs/*", r".",
      "specification documents pinned to their creation-time version"),
+    (".context/plans/*", r".",
+     "dated remediation and audit plans quote historical versions of target artifacts, never Athena's system version"),
     (".context/self_optimization/*", r".",
      "daily self-RSI logs referencing the version they ran under"),
     (".context/domains/*", r".",

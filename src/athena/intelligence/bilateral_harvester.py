@@ -236,11 +236,12 @@ def audit_invocation_telemetry(
     active_inv_items = sum(1 for k in inventory_keys if window_counts[k] > 0)
     zero_in_window = inventory_total - active_inv_items
 
-    top_items = [
+    top_counts = window_counts.most_common(5)
+    top_items: list[dict[str, Any]] = [
         {"type": k[0], "name": k[1], "window_count": cnt}
-        for k, cnt in window_counts.most_common(5)
+        for k, cnt in top_counts
     ]
-    top5_sum = sum(item["window_count"] for item in top_items)
+    top5_sum = sum(cnt for _, cnt in top_counts)
     top5_share_pct = round((top5_sum / window_invocations) * 100.0, 2) if window_invocations > 0 else 0.0
 
     return {

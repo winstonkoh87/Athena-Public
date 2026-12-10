@@ -57,3 +57,15 @@ def test_sync_version_does_not_exempt_athena_version_claims():
     assert mod._is_exempt("docs/GUIDE.md", "ported from org/Athena v9.9.9") is None
     assert mod._is_exempt("docs/GUIDE.md", "ported from org/Athena-Public v9.9.9") is None
     assert mod._is_exempt("docs/GUIDE.md", "adapted from athena/core v9.9.9") is None
+
+
+def test_sync_version_exempts_context_plans():
+    """Dated remediation plans under .context/plans/ are exempt without shielding docs/."""
+    root = Path(__file__).resolve().parent.parent
+    mod = _load_sync_version_module(root)
+
+    assert mod._is_exempt(
+        ".context/plans/2026-12-08-bilateral-calibration-remediation-plan.md",
+        "  - `META_LEARNING.md` was last updated `2026-06-28` (`v1.2.1`, 1,751 logs)",
+    ) is not None
+    assert mod._is_exempt("docs/plans/roadmap.md", "Ships Athena v9.9.9") is None

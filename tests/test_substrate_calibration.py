@@ -16,21 +16,21 @@ def test_load_env_key_reads_dotenv_without_mutating_env(
     """load_env_key prefers process env and falls back cleanly to .env file."""
     from athena.intelligence.substrate_calibration import load_env_key
 
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("TEST_SUBSTRATE_KEY", raising=False)
     monkeypatch.delenv("CUSTOM_KEY", raising=False)
 
     (tmp_path / ".env").write_text(
         "# comment\n"
-        'GOOGLE_API_KEY="dummy-val"\n'
+        'TEST_SUBSTRATE_KEY="dummy-val"\n'
         "export CUSTOM_KEY='quoted-val'\n",
         encoding="utf-8",
     )
-    assert load_env_key("GOOGLE_API_KEY", tmp_path) == "dummy-val"
+    assert load_env_key("TEST_SUBSTRATE_KEY", tmp_path) == "dummy-val"
     assert load_env_key("CUSTOM_KEY", tmp_path) == "quoted-val"
     assert load_env_key("MISSING_KEY", tmp_path) == ""
 
-    monkeypatch.setenv("GOOGLE_API_KEY", "env-override")
-    assert load_env_key("GOOGLE_API_KEY", tmp_path) == "env-override"
+    monkeypatch.setenv("TEST_SUBSTRATE_KEY", "env-override")
+    assert load_env_key("TEST_SUBSTRATE_KEY", tmp_path) == "env-override"
 
 
 def test_extract_json_object_strips_markdown_fences() -> None:

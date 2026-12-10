@@ -1,6 +1,6 @@
 # Performance Benchmarks
 
-> **Last Updated**: 7 December 2026
+> **Last Updated**: 11 December 2026
 > **Version**: v10.0.6
 > **Environment**: Apple Silicon (M-series), Python 3.12, SQLite FTS5 + ONNX Mini-Batch Rerank + Supabase pgvector (`halfvec(3072)`)
 
@@ -91,8 +91,8 @@ Earlier evaluators used lenient substring containment (`expected in result_title
 | :--- | :--- |
 | Protocols | 461 (410 active + 51 archived, 26 categories) |
 | Skills & Workflows | 44 active skills, 79 workflows (57 root + 22 `_domain`) |
-| Case Studies | 646 documented patterns across 14 domains |
-| Session Logs | 3,110+ total sessions |
+| Case Studies | 651 documented patterns across 14 domains |
+| Session Logs | 3,200+ total sessions |
 | Vector Chunks (Supabase `halfvec(3072)`) | 14,225+ chunks |
 
 ---

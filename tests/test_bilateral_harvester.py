@@ -111,3 +111,51 @@ def test_harvester_handles_missing_files_and_parses_telemetry(tmp_path: Path) ->
     assert ret["sampled_queries"] == 2
     assert ret["degraded_rate"] == 0.5
     assert ret["avg_latency_ms"] == 200.0
+
+
+def test_audit_invocation_telemetry_top5_share_and_empty(tmp_path: Path) -> None:
+    """audit_invocation_telemetry guards empty logs and computes top-5 window share accurately."""
+    from athena.intelligence.bilateral_harvester import audit_invocation_telemetry
+
+    wf_dir = tmp_path / "workflows"
+    skills_dir = tmp_path / "skills"
+    wf_dir.mkdir()
+    (skills_dir / "alpha").mkdir(parents=True)
+    (skills_dir / "alpha" / "SKILL.md").write_text("# alpha", encoding="utf-8")
+    inv_path = tmp_path / "invocations.jsonl"
+
+    empty = audit_invocation_telemetry(
+        inv_path, wf_dir, skills_dir, window_days=30, as_of=date(2026, 12, 11)
+    )
+    assert empty["window_invocations"] == 0
+    assert empty["top5_share_pct"] == 0.0
+    assert empty["top_items"] == []
+    assert empty["zero_in_window"] == 1
+
+    entries = (
+        [("skill", "alpha")] * 5
+        + [("workflow", "plan")] * 4
+        + [("workflow", "audit")] * 3
+        + [("workflow", "research")] * 2
+        + [("workflow", "brief")] * 1
+        + [("workflow", "do")] * 1
+    )
+    lines = [
+        json.dumps({"type": kind, "name": name, "timestamp": "2026-12-10T10:00:00+00:00"})
+        for kind, name in entries
+    ]
+    lines.append(
+        json.dumps({"type": "workflow", "name": "stale", "timestamp": "2026-01-01T00:00:00+00:00"})
+    )
+    inv_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    res = audit_invocation_telemetry(
+        inv_path, wf_dir, skills_dir, window_days=30, as_of=date(2026, 12, 11)
+    )
+    assert res["total_invocations"] == 17
+    assert res["window_invocations"] == 16
+    assert res["top5_share_pct"] == 93.75
+    assert len(res["top_items"]) == 5
+    assert res["top_items"][0] == {"type": "skill", "name": "alpha", "window_count": 5}
+    assert res["active_in_window"] == 1
+    assert res["zero_in_window"] == 0
