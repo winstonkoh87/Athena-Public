@@ -41,7 +41,7 @@ Athena-Public/                       # Clean-lobby repository (32 tracked root e
 └── Makefile / LICENSE / llms.txt    # Build targets, MIT license & LLM index
 ```
 
-> **Canonical Counts (`CAPS.json`)**: `410 active + 51 archived = 461 protocols (26 categories)`, `44 active skills (17 archived)`, `79 workflows (57 root + 22 _domain/)`, `651 case studies`, `177 CANONICAL Section 4 entries`. See [`.agent/config/CAPS.json`](.agent/config/CAPS.json).
+> **Canonical Counts (`CAPS.json`)**: `410 active + 51 archived = 461 protocols (26 categories)`, `44 active skills (17 archived)`, `79 workflows (57 root + 22 _domain/)`, `652 case studies`, `177 CANONICAL Section 4 entries`. See [`.agent/config/CAPS.json`](.agent/config/CAPS.json).
 > **Decoupled Workspaces (External)**:
 > - **FX Trading Desk**: Isolated external workspace. Athena supplies cognitive governance, risk gates (`trading-risk-gate`, `structural-trading-gate`, `trade_guardian.py`), and variance shields (Law #1), while execution scripts and tick logs stay separate.
 > - **Media Production**: Centralized external pipelines (`imagen-studio`, `veo-choreographer`, Remotion). Binary renders and audio assets are excluded from the core repository.
@@ -343,6 +343,7 @@ src/athena/tools/search.py (vector_mode: "local" | "auto" | "always" + grep fall
 - **`scripts/contrast_check.py`**: Deterministic W3C WCAG 2.1 relative luminance checker with built-in reference self-tests (shipped S1055).
 - **`scripts/sync_to_public.py`**: Default-deny, fail-closed public allowlist synchronizer with pre-copy content scanning and Protocol 413 `check_dirty_sync_set` guard (`--allow-dirty` escape hatch).
 - **`.agent/scripts/check_html_contrast.py`**: Executable WCAG 2.2 AA contrast gate parsing CSS `:root` `--token` variables and `var()` aliases from single-file HTML dashboards (fails closed `exit 2` on zero checkable pairs).
+- **`src/athena/eval/` & `scripts/pareto_gate.py`**: Stdlib-only Multi-Objective Pareto Evaluation Gate (`pareto_gate.py`, `scorers.py`, `.agent/config/pareto_default.toml`) pairing target capability scorers with anti-Goodhart anchor bounds and SHA-256 tamper-checked `reproduce.json` manifests.
 
 ---
 

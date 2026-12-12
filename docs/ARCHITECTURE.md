@@ -41,7 +41,7 @@ Athena-Public/                       # Clean-lobby repository (32 tracked root e
 └── Makefile / LICENSE / llms.txt    # Build targets, MIT license & LLM index
 ```
 
-> **Canonical Counts (`CAPS.json`)**: `410 active + 51 archived = 461 protocols (26 categories)`, `44 active skills (17 archived)`, `79 workflows (57 root + 22 _domain/)`, `651 case studies`, `177 CANONICAL Section 4 entries`. See [`.agent/config/CAPS.json`](../.agent/config/CAPS.json).
+> **Canonical Counts (`CAPS.json`)**: `410 active + 51 archived = 461 protocols (26 categories)`, `44 active skills (17 archived)`, `79 workflows (57 root + 22 _domain/)`, `652 case studies`, `177 CANONICAL Section 4 entries`. See [`.agent/config/CAPS.json`](../.agent/config/CAPS.json).
 > **Decoupled Workspaces (External)**:
 > - **FX Trading Desk**: Isolated external workspace. Athena supplies cognitive governance, risk gates (`trading-risk-gate`, `structural-trading-gate`, `trade_guardian.py`), and variance shields (Law #1), while execution scripts and tick logs stay separate.
 > - **Media Production**: Centralized external pipelines (`imagen-studio`, `veo-choreographer`, Remotion). Binary renders and audio assets are excluded from the core repository.
@@ -341,6 +341,7 @@ src/athena/tools/search.py (vector_mode: "local" | "auto" | "always" + grep fall
 - **Governance, PostToolUse & Quicksave Audit Gates**: PreToolUse security guards (`.agent/scripts/security/block_*.py`) and `PostToolUse` diff linter (`.agent/scripts/hook_post_edit_lint.py`) paired with non-blocking `audit_warnings` in `src/athena/mcp_server.py::quicksave` (`_has_raw_latex_delimiters` + bounded-tail `read_tail_jsonl_records` + `find_unreceipted_engine_claims`); legacy Stop hook scripts (`.agent/scripts/hook_stop_verify.py` & `examples/scripts/stop_governance_gate.py`) remain in-tree only as library/CLI utilities.
 - **`src/athena/tools/citation_verifier.py`**: Automated Crossref API client with title similarity scoring and DOI metadata verification (shipped S1032).
 - **`scripts/contrast_check.py`**: Deterministic W3C WCAG 2.1 relative luminance checker with built-in reference self-tests (shipped S1055).
+- **`src/athena/eval/` & `scripts/pareto_gate.py`**: Stdlib-only Multi-Objective Pareto Evaluation Gate (`pareto_gate.py`, `scorers.py`, `.agent/config/pareto_default.toml`) pairing target capability scorers with anti-Goodhart anchor bounds and SHA-256 tamper-checked `reproduce.json` manifests.
 
 ---
 

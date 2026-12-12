@@ -13,9 +13,9 @@
 | **Decision Protocols** | 461 (410 active + 51 archived, 26 categories) |
 | **Orchestration Workflows** | 79 (57 root + 22 domain) |
 | **Skills** | 44 active (43 with context_trigger), 17 archived |
-| **Case Studies** | 651 |
+| **Case Studies** | 652 |
 | **Total Sessions** | 3,200+ |
-| **Memory Files** | 6,454 |
+| **Memory Files** | 6,468 |
 
 ---
 
@@ -214,6 +214,9 @@ athena/
 │   ├── spec_gate.py         # Upstream 4-pillar specification verification gate
 │   ├── ucds_validator.py    # Universal Counterparty Dossier Standard (UCDS) gate
 │   └── wargame.py           # 2-turn sequential game trees & trough ruin check
+├── eval/
+│   ├── pareto_gate.py     # Target-vs-Anchor Pareto gate & SHA-256 reproduce manifests
+│   └── scorers.py         # Zero-token sycophancy, META-TRIAGE & memory health scorers
 ├── memory/
 │   ├── cache.py           # TTL-based LRU cache for search
 │   └── vectors.py         # Embedding generation and retrieval
@@ -227,7 +230,7 @@ athena/
 
 ---
 
-## 📖 Case Study Categories (651 total)
+## 📖 Case Study Categories (652 total)
 
 | Category | Examples |
 |----------|----------|

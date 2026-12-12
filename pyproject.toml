@@ -43,6 +43,7 @@ dependencies = [
     "onnxruntime>=1.16.0",
     "python-docx>=1.1.0",
     "duckdb>=1.0.0",
+    "tomli>=2.0.1; python_version < '3.11'",
 ]
 
 [project.scripts]
@@ -62,7 +63,8 @@ dev = [
     "ruff",
     "pipreqs",
     "pydeps",
-    "duckdb>=1.0.0"
+    "duckdb>=1.0.0",
+    "python-pptx>=1.0.0",
 ]
 local = [
     "tokenizers>=0.19.0",
@@ -100,7 +102,8 @@ full = [
     "duckdb>=1.0.0",
     "pytest",
     "ruff",
-    "black"
+    "black",
+    "python-pptx>=1.0.0",
 ]
 
 [tool.hatch.build.targets.wheel]
