@@ -149,11 +149,11 @@ Athena is not just a prompt pack — it ships executable Python engines and two 
 |:------|:-------|:---------|
 | **Storage & hybrid retrieval** — memories stored and surfaced when relevant | ✅ Shipped (`code-enforced`) | Hybrid 5-channel RRF + exponential recency decay + ONNX mini-batch rerank + self-healing SQLite cache, hardened through [logged regressions](docs/CHANGELOG.md) |
 | **Portability** — Markdown and JSONL on your disk, movable across models | ✅ Shipped (`structural`) | Plain files on disk — inspect the repo |
-| **Quantitative decision screening & wargaming** — EEV, 1/3 Kelly, Ruin, MCDA, 2-turn game trees | ✅ Shipped (`code-available`) | [`gto_engine.py`](src/athena/intelligence/gto_engine.py) & [`wargame.py`](src/athena/intelligence/wargame.py) emit SHA-256 receipts (`107` tests); `quicksave` emits non-blocking warnings on unreceipted engine claims (Stop hooks removed) |
+| **Quantitative decision screening & wargaming** — EEV, 1/3 Kelly, Ruin, MCDA, 2-turn game trees | ✅ Shipped (`code-available`) | [`gto_engine.py`](src/athena/intelligence/gto_engine.py) & [`wargame.py`](src/athena/intelligence/wargame.py) emit SHA-256 receipts (`142` tests); `quicksave` emits non-blocking warnings on unreceipted engine claims (Stop hooks removed) |
 | **Pre-registered problem framing** — Lite/Strict `frame_open`, `R1–R14` gates & holdout eval | ✅ Shipped (`code-available`) | [`frame_ledger.py`](src/athena/intelligence/frame_ledger.py) & [`tests/test_problem_solving_holdout.py`](tests/test_problem_solving_holdout.py) (30-case holdout + calibration) |
 | **Governed autonomy** — hooks block destructive commands, ungrounded claims, and secrets | ✅ Shipped (partial) | Fail-closed PreToolUse hooks (`"onFailure": "block"`, exit `2` on malformed input) guard shlex-tokenized ruin (`rm -rf` / `find -delete` / `mv` / force-push / `reset --hard` / `shutil.rmtree`), secrets, and tainted-memory writes ([tests/test_ruin_structured.py](tests/test_ruin_structured.py), [tests/test_memory_hardening.py](tests/test_memory_hardening.py)); shell indirection bypasses are [known and tracked](docs/TECH_DEBT.md#p2-bash-guard-shell-indirection-boundaries) |
 | **Claim & citation tracing** — verifying numeric claims, denials, and cited repo paths | 🟡 Partial | GTO `GTO-xxxxxxxx` numeric receipts, opt-in universal-negative gate (`.agent/scripts/hook_epistemic_gate.py`), and PostToolUse diff lint (`.agent/scripts/hook_post_edit_lint.py`); general prose claim-entailment is *not* solved |
-| **Compounding personalization** — session 3,000 recalls session 5 | 🟡 N=1 evidence | 3,200+ sessions, 410 active protocols, and 652 case studies by the author; no multi-user study |
+| **Compounding personalization** — session 3,000 recalls session 5 | 🟡 N=1 evidence | 3,200+ sessions, 410 active protocols, and 654 case studies by the author; no multi-user study |
 | **Anti-sycophancy** — personalization doesn't silently increase agreement | 🟡 Partial mitigation | Code-enforced meta-awareness gate (Claude Code hook + MCP `context_gate` bridge; 24-case holdout in [`tests/test_sycophancy_holdout.py`](tests/test_sycophancy_holdout.py) verifies `18/18` bait kernel injection & `0/6` false positives); downstream LLM behavior & hookless IDEs remain partial — see [honest limits](docs/ENGINEERING_DEPTH.md#6-anti-sycophancy-architecture--honest-limits) |
 
 > **Why publish this table?** Because the failure mode of this product category is self-mythologizing — describing aspirations in the present tense. Athena's own convention ([Epistemic Status](examples/workflows/references/_shared_extended.md#1-epistemic-status-convention-s534--anti-self-mythologizing)) requires labeling every mechanism as `code-enforced`, `code-available`, `agent-discretion`, or `aspirational`. This table is that convention applied to the README.
@@ -205,11 +205,11 @@ python examples/scripts/evaluator.py --k 5 --rerank
 | **Problem-Solving Holdout Benchmark** | **30 / 30 (20 traps caught, 0 false ULTRA)** | `pytest tests/test_problem_solving_holdout.py -v` |
 | **Sycophancy Gate Holdout (24-case)** | **18 / 18 bait recall, 0 / 6 false positives** | `pytest tests/test_sycophancy_holdout.py -v` |
 | **Memory Security & Lifecycle Fixtures** | **15 / 15 passed (TTL, taint quarantine, forget, budgets)** | `pytest tests/test_memory_hardening.py -v` |
-| **Unit & Red-Team Tests** | **920+ passed (100% of runnable local suite)** | `pytest tests/` |
+| **Unit & Red-Team Tests** | **1,024 passed (12 optional/private-only skipped)** | `pytest tests/` |
 | **Secret Leaks (970+ public commits)** | **0 detected** | Gitleaks + `privacy_scan.py` in CI |
 | **Code Quality & Lints** | **0 ruff findings** | `ruff check src/ scripts/ tests/` |
 
-> **Anti-Goodhart Invariant**: Why did our reported Hit@5 shift from 0.89 to 0.57? Lenient substring matchers count partial word overlaps as "hits," inflating benchmark scores by ~36% without improving retrieval. We killed the lenient matcher because vanity metrics mask regressions. See the full breakdown: [Anti-Goodhart Benchmarking in RAG](docs/BENCHMARKS.md#the-anti-goodhart-shift-why-we-published-lower-numbers).
+> **Anti-Goodhart Invariant**: Why did our reported Hit@5 shift from 0.89 to 0.57? Lenient substring matchers count partial word overlaps as "hits," inflating benchmark scores by ~36% without improving retrieval. We killed the lenient matcher because vanity metrics mask regressions. See the full breakdown: [Anti-Goodhart Benchmarking in RAG](docs/BENCHMARKS.md#anti-goodhart-policy).
 
 ## Agent Compatibility
 

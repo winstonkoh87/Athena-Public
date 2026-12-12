@@ -6,7 +6,7 @@ tracks:
 
 # Semantic Search: 5-Channel Parallel Hybrid RAG
 
-> **Last Updated**: 13 November 2026  
+> **Last Updated**: 13 December 2026  
 > **Purpose**: How Athena finds and retrieves relevant context using five parallel retrieval channels fused via Weighted RRF and cross-encoder reranking
 
 ---
@@ -71,7 +71,7 @@ All local channels execute concurrently via `ThreadPoolExecutor`, followed by `c
 
 ### 3. Weighted Reciprocal Rank Fusion (`k=60`)
 
-Vector results are split by subtype (`protocol`, `case_study`, `session`, `user_profile`, etc.) so `weighted_rrf()` applies source-specific weights.
+Vector results are split by subtype (`protocol`, `case_study`, `session`, `user_profile`, etc.) so `weighted_rrf()` applies source-specific weights, alongside continuous exponential temporal decay (`compute_temporal_decay`, `365.25`-day half-life in `[0.60, 1.15]`) across `session`, `case_study`, and time-series `fts_bm25` hits (`session_logs/`, `case_studies/`, `session-`).
 
 ### 4. Cross-Encoder Reranking
 

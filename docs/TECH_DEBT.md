@@ -165,7 +165,9 @@ last_updated: 2026-07-22
 
 ## Open Items (Lower Priority)
 
-### P2: Bash Guard Shell-Indirection Boundaries (NEW — Nov 20, 2026)
+### P2: Bash Guard Shell-Indirection Boundaries
+
+> **Added**: 2026-11-20
 
 `block_ruin.py` / `src/athena/core/ruin_structured.py` uses `shlex` tokenization + regex floor patterns to block canonical destructive commands (`rm -rf`, `find -delete`, `mv .context`/`.agent`, `git reset --hard`, `git push --force`, `git clean -fd`, `shutil.rmtree`, truncating redirects — verified in [tests/test_ruin_structured.py](../tests/test_ruin_structured.py)).
 

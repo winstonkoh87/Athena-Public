@@ -2,7 +2,7 @@
 
 > **Status**: Framework  
 > **Domain**: Consulting Delivery, AI Economics, Problem-Solving Physics  
-> **Related**: [Case Study #7: The Consulting Convergence Problem](../CASE_STUDIES.md#case-study-7-the-consulting-convergence-problem), [Time Compression Thesis](Time_Compression_Thesis.md), [The Half-Half-Half Rule](Half_Half_Half_Rule.md)
+> **Related**: [Case Studies](../CASE_STUDIES.md), [Time Compression Thesis](Time_Compression_Thesis.md), [The Half-Half-Half Rule](Half_Half_Half_Rule.md)
 
 ---
 
@@ -171,7 +171,7 @@ The coupling data (the accumulated context across sessions) makes each iteration
 |:---------|:------------|
 | [Time Compression Thesis](Time_Compression_Thesis.md) | How AI compresses execution time (vertical) — this concept extends it horizontally |
 | [The Half-Half-Half Rule](Half_Half_Half_Rule.md) | Why budget-capped competitors are structurally vulnerable |
-| [Case Study #7](../CASE_STUDIES.md#case-study-7-the-consulting-convergence-problem) | Real-world example of divergent problem requiring multiple loops |
+| [Case Studies](../CASE_STUDIES.md) | Real-world examples of divergent problems requiring multiple loops |
 | [The Meta-Game Thesis](Meta_Game_Thesis.md) | Why "trying harder" in the wrong loop structure fails |
 
 ---

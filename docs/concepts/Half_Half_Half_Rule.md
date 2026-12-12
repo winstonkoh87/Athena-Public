@@ -2,7 +2,7 @@
 
 > **Status**: Framework  
 > **Domain**: Business Strategy, AI Disruption, Service Industry Economics  
-> **Related**: [Case Study #6: The $50,000 Agency vs. The $12,500 Solo Operator](../CASE_STUDIES.md#case-study-6-the-50000-agency-vs-the-12500-solo-operator)
+> **Related**: [Case Studies](../CASE_STUDIES.md) (agency vs. solo-operator economics)
 
 ---
 
@@ -148,4 +148,4 @@ If you're a solo operator with AI:
 
 ---
 
-*See also: [Case Study #6](../CASE_STUDIES.md#case-study-6-the-50000-agency-vs-the-12500-solo-operator) for a real-world pricing page audit that demonstrates this rule in action.*
+*See also: [Case Studies](../CASE_STUDIES.md) for real-world pricing and solo-operator economics.*

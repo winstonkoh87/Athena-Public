@@ -6,7 +6,7 @@ tracks:
 
 # Getting Started
 
-> **Last Updated**: 3 December 2026
+> **Last Updated**: 13 December 2026
 
 > Build your own AI assistant in 5 minutes
 
@@ -88,7 +88,7 @@ flowchart LR
 ```
 
 > [!TIP]
-> **Already have a project?** You don't need to move it. Open `Athena/` as your workspace and navigate to your project from there, or use **Multi-Root**: `File → Add Folder to Workspace` to have both open side-by-side. See the [README](../README.md#-quickstart) for all three workspace modes.
+> **Already have a project?** You don't need to move it. Open `Athena/` as your workspace and navigate to your project from there, or use **Multi-Root**: `File → Add Folder to Workspace` to have both open side-by-side. See the [README](../README.md#quickstart) for all three workspace modes.
 
 ---
 
@@ -164,7 +164,7 @@ Tune `.framework/modules/Core_Identity.md` to match your preferences.
 
 ### Use Power-Tools (Optional)
 
-For advanced automation, see the [examples/scripts/](../examples/scripts/) folder:
+For advanced automation, see the [examples/scripts/](https://github.com/winstonkoh87/Athena-Public/tree/main/examples/scripts/) folder in `Athena-Public`:
 
 - `parallel_swarm.py` — Spawn multi-window parallel agent execution
 - `worktree_manager.py` — Manage isolated Git worktrees

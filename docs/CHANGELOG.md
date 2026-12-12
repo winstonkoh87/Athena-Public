@@ -1,10 +1,24 @@
 # Athena Changelog
 
-> **Last Updated**: 17 October 2026 <!-- 2026-10-17 -->
+> **Last Updated**: 13 December 2026 <!-- 2026-12-13 -->
 
-This document provides detailed release notes. For the brief summary, see the README changelog.
+This document provides detailed release notes. For the brief summary, see the [README](README.md) or [CHANGELOG.md](../CHANGELOG.md).
 
 > **Note**: Versions v1.0–v1.6 predate the v8.x versioning scheme adopted in January 2026. The version jump reflects a complete architectural rewrite, not skipped releases.
+
+---
+
+## [10.0.6 — Maintenance & Hardening Updates] (18 October – 13 December 2026)
+
+### Retrieval, Memory Lifecycle & Evaluation
+- **MinMax v2.2 Single-Wave Boot & ONNX Reranker (`boot_status.py`, `search.py`, `reranker.py`)**: Concurrent `<1.0s` boot status bundle, `5.5s` non-blocking interactive vector cap, length-sorted ONNX mini-batch reranking (`MAX_LENGTH=256`, `RERANK_BATCH_SIZE=8`), and self-healing `search_cache_vecs.db`.
+- **FTS5 Temporal Decay & `docs/` Indexing (`fts_search.py`, `search.py`)**: Continuous exponential recency decay (`365.25d` half-life in `[0.60, 1.15]`) across episodic sources plus starvation-gated FTS5 OR-backfill and `docs/` indexing.
+- **Memory Security & Zero-LLM Lifecycle (`memory/{budgets,dream_verifier,forget,health,learnings}.py`, `core/taint.py`)**: Monotonic inbound taint quarantine, zero-token `expires_at` TTL expiry, `pinned` guardrail immunity, role-scoped startup context budgets, deterministic `/dream` transcript verifier, and `athena memory forget|eval`.
+- **Bilateral Calibration, Shrinkage & Pareto Evaluation (`calibration.py`, `bilateral_harvester.py`, `pareto_gate.py`)**: Closed-form linear shrinkage, bilateral operator/AI attribution, multi-substrate evals, and deterministic Pareto evaluation gate (`scripts/pareto_gate.py`).
+
+### Governance, Security & CI Parity
+- **Hook Architecture Simplification & `-S -I` Isolation (`block_secrets.py`, `block_ruin.py`, `hook_auto_start.py`)**: Retired Stop hooks in favor of fail-closed PreToolUse `"onFailure": "block"` guards (`-S -I` isolated Python execution), `PostToolUse` single-file diff lint, and `scripts/check_doc_drift.py` CI drift enforcement.
+- **CI & Repository Modernization**: Retired EOL Python 3.10 from CI matrix (`3.11`/`3.12`/`3.13`), enforced `sync_version.py --check` across 14 declared surfaces, and upgraded internal Markdown link & heading-anchor verification (`.github/scripts/check_links.py`).
 
 ---
 

@@ -17,7 +17,7 @@ last_updated: 2026-07-22
 
 ## Phase 0: Brand DNA Extraction (Optional - Pomelli Method)
 
-> **Source**: [CS-212 (Google Pomelli)](#private-case-study)
+> **Source**: `CS-212 (Google Pomelli)` *(private case study)*
 > **Best for**: Existing businesses needing a refresh.
 
 **Goal**: Extract "Business DNA" from an existing URL.

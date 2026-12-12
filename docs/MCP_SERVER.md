@@ -6,6 +6,7 @@ tracks:
 
 # MCP Tool Server
 
+> **Last Updated**: 13 December 2026
 > **Model Context Protocol integration for Project Athena.**
 
 The MCP Server exposes Athena's core capabilities as standardized [MCP tools](https://modelcontextprotocol.io/), consumable by any MCP-compatible client (Antigravity, Claude Desktop, Cursor, etc.).
@@ -73,7 +74,7 @@ For other IDEs, add to your IDE's MCP settings (e.g., `.agent/mcp_config.json`):
 | `frame_validate` | read | internal | Validate a frame against contract gates + VOI stop rule |
 | `frame_resolve` | write | internal | Score a locked frame against observed outcomes |
 | `frame_status` | read | internal | Report frame quality and protocol adoption |
-| `calibration_status` | read | internal | Report Brier score, log-loss, and overdue predictions |
+| `calibration_status` | read | internal | Report Brier score, linear shrinkage (`fit_linear_shrinkage`), bilateral attribution, and overdue predictions |
 | `decision_screen` | read | internal | Evaluate options via GTO engine (EEV / 1/3 Kelly / Ruin / MCDA) with SHA-256 receipts |
 
 > **Analytical SQL (`athena.duckdb_mcp_server`, 5 tools)**: `query`, `profile`, `create_table_from_file`, `list_tables`, and `export_result` run local DuckDB queries over CSV/JSON/Parquet without loading raw datasets into context.

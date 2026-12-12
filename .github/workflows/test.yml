@@ -1,7 +1,27 @@
 name: Athena SDK Tests
 on:
   push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - '.agent/**'
+      - 'examples/**'
+      - 'pyproject.toml'
+      - 'athena.yaml'
+      - '.github/workflows/**'
   pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - '.agent/**'
+      - 'examples/**'
+      - 'pyproject.toml'
+      - 'athena.yaml'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:

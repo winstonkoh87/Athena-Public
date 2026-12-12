@@ -143,8 +143,8 @@ Athena finalizes the session log, extracts key decisions, and commits everything
 ## Next Steps After Your First Session
 
 - **Build your first custom agent**: Follow the [Your First Agent](./YOUR_FIRST_AGENT.md) guide (~5 min)
-- **Add more workflows**: Check out the [50+ available workflows](../examples/workflows/) — `/think`, `/research`, `/ultrathink`
-- **Explore protocols**: Browse [200+ decision frameworks](../examples/protocols/) for inspiration — then write your own
+- **Add more workflows**: Check out the [50+ available workflows](https://github.com/winstonkoh87/Athena-Public/tree/main/examples/workflows/) — `/think`, `/research`, `/ultrathink`
+- **Explore protocols**: Browse [200+ decision frameworks](https://github.com/winstonkoh87/Athena-Public/tree/main/examples/protocols/) for inspiration — then write your own
 - **Build your knowledge base**: Drop important documents into `.context/memories/` and they'll be indexed on next `/start`
 - **Customize the identity**: Edit `.context/memory_bank/userContext.md` to tune how Athena understands and responds to you
 

@@ -9,10 +9,10 @@ tracks:
 
 # Engineering Depth
 
-> **Last Updated**: 27 November 2026
+> **Last Updated**: 13 December 2026
 > **Version**: v10.0.6
 
-This document details the retrieval physics, runtime governance, and honest mechanism boundaries built into Athena across 2,100+ sessions.
+This document details the retrieval physics, runtime governance, and honest mechanism boundaries built into Athena across 3,200+ sessions.
 
 ---
 
@@ -35,7 +35,7 @@ Each query is classified into one of three intent profiles before fusion:
 | `filename` | 2.5x | 1.8x | 2.5x | Timeless (`1.0x`) |
 | `tags` | 2.2x | 2.2x | 2.2x | Timeless (`1.0x`) |
 | `system_learnings` | 1.8x | 1.4x | 2.2x | Position recency + status bonus |
-| `fts_bm25` | 1.5x | 1.5x | 1.5x | Timeless (`1.0x`) |
+| `fts_bm25` | 1.5x | 1.5x | 1.5x | Continuous exponential (`[0.60, 1.15]`) on `session_logs/` & `case_studies/`; timeless (`1.0x`) otherwise |
 | `web_search` | 2.8x | 2.5x | 2.0x | Hour-based freshness (`1.0x` `<1h`, `0.90x` `<24h`, `0.75x` `>=24h`) |
 
 **Fusion Formula**:
@@ -43,7 +43,7 @@ Each query is classified into one of three intent profiles before fusion:
 ```text
 score(d) = SUM_c [ weight(c, intent) * score_mod(d) * temporal_mod(d) * (1 / (k + rank_c(d))) ]
 score_mod(d) = 0.5 + clip(raw_score(d), 0.0, 1.0)
-temporal_mod(d) = 0.60 + 0.55 * (0.5 ^ (age_days(d) / 365.25))   # for session & case_study; 1.0 otherwise
+temporal_mod(d) = 0.60 + 0.55 * (0.5 ^ (age_days(d) / 365.25))   # for session, case_study, & time-series fts_bm25; 1.0 otherwise
 ```
 
 - **Continuous Exponential Recency (`compute_temporal_decay`)**: Time-series memories (`session`, `case_study`) decay smoothly with a 1-year (`365.25`-day) half-life from `1.15x` at `age_days = 0` toward an asymptote floor of `0.60x` (`~0.875x` at 1 year, `~0.738x` at 2 years). Extracting full ISO dates (`YYYY-MM-DD`) eliminates the January 1 calendar-year boundary cliff while distinguishing recent same-year sessions from 10-month-old ones (falling back to year-level delta when only a 4-digit year token exists).
@@ -99,8 +99,8 @@ Canonical inventory counts are machine-verified against `.agent/config/CAPS.json
 | :---------- | --------------: | :---- |
 | **Protocols** | 461 (410 active + 51 archived) | 26 domain directories under `.agent/skills/protocols/` |
 | **Skills** | 44 active (17 archived) | 43 conditional (`context_trigger`) + 1 always-on under `.agent/skills/` |
-| **Workflows** | 78 (57 root + 21 `_domain/`) | Slash-command execution playbooks under `.agent/workflows/` |
-| **Case Studies** | 633 | Empirical pattern dossiers (`CS-*.md`) |
+| **Workflows** | 79 (57 root + 22 `_domain/`) | Slash-command execution playbooks under `.agent/workflows/` |
+| **Case Studies** | 654 (`CAPS.json`) | Empirical pattern dossiers (`CS-*.md`) |
 
 ---
 

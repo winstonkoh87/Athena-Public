@@ -38,7 +38,7 @@ The repo ships a committed root `.claude/settings.json` that wires this hook by 
 }
 ```
 
-Other IDEs (Antigravity, Cursor, Gemini CLI) have no `UserPromptSubmit` hook — there the kernel is **agent-discretion**, exactly as the README's [Validation Status](../../README.md#-validation-status--whats-proven-vs-whats-proposed) states.
+Other IDEs (Antigravity, Cursor, Gemini CLI) have no `UserPromptSubmit` hook — there the kernel is **agent-discretion**, exactly as the README's [Validation Status](../../README.md#whats-enforced-in-code-vs-by-prompt) states.
 
 ## Why Hooks Matter: Prose Is Not a Mechanism
 

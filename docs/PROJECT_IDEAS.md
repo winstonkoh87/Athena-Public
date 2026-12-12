@@ -102,7 +102,7 @@ After 3–5 projects across 100+ sessions, Athena stops being a generic AI and s
 
 > **One session = one feature.** Don't try to build an entire project in one sitting. Break it into focused sessions. Each session gets its own log, its own context, and its own clean thread of reasoning.
 
-This produces better memory, cleaner recall, and — critically — keeps you under the [200K token ceiling](../README.md#-token-economics) where model quality is highest and API prices are lowest.
+This produces better memory, cleaner recall, and — critically — keeps you under the [200K token ceiling](../README.md#how-it-works) where model quality is highest and API prices are lowest.
 
 ## Further Reading
 
