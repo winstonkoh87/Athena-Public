@@ -13,9 +13,9 @@
 | **Decision Protocols** | 461 (410 active + 51 archived, 26 categories) |
 | **Orchestration Workflows** | 79 (57 root + 22 domain) |
 | **Skills** | 44 active (43 with context_trigger), 17 archived |
-| **Case Studies** | 652 |
-| **Total Sessions** | 3,200+ |
-| **Memory Files** | 6,468 |
+| **Case Studies** | 660 |
+| **Total Sessions** | 3,300+ |
+| **Memory Files** | 6,616 |
 
 ---
 
@@ -230,7 +230,7 @@ athena/
 
 ---
 
-## 📖 Case Study Categories (652 total)
+## 📖 Case Study Categories (660 total)
 
 | Category | Examples |
 |----------|----------|
