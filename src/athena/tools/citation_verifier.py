@@ -17,6 +17,7 @@ import json
 import logging
 import re
 import sys
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import asdict, dataclass, field
@@ -28,8 +29,14 @@ import requests
 
 logger = logging.getLogger("athena.tools.citation_verifier")
 
-CROSSREF_API_URL = "https://api.crossref.org/works"
+CROSSREF_API_URL, ARXIV_API_URL, _ARXIV_BATCH_SIZE = "https://api.crossref.org/works", "https://export.arxiv.org/api/query", 50
 USER_AGENT = "Athena-Academic-Verifier/10.0.6 (https://github.com/winstonkoh87/Athena-Public)"
+_ARXIV_CORE = r"(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Za-z]{2})?/\d{7})(?:v\d+)?"
+ARXIV_REGEX = re.compile(rf"(?:(?:https?://)?(?:www\.)?arxiv\.org/(?:abs|pdf|html)/|10\.48550/arxiv\.|\barxiv\s*[:/]\s*)({_ARXIV_CORE})(?:\.pdf)?", re.I)
+_ARXIV_ID_RE, _ARXIV_DOI_RE = re.compile(rf"^{_ARXIV_CORE}$", re.I), re.compile(r"^10\.48550/arxiv\.(.+)$", re.I)
+_ATOM_NS = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
+_WITHDRAWN_COMMENT_RE = re.compile(r"\bwithdrawn\b", re.I)
+_WITHDRAWN_SUMMARY_RE = re.compile(r"\b(?:this\s+(?:paper|article|preprint|submission|manuscript)\s+has\s+been\s+withdrawn|withdrawn\s+by\s+(?:the\s+)?author)\b", re.I)
 
 # Standard DOI pattern matching 10.NNNN/... (including percent-encoded & ANSI SICI <...:...> segments)
 DOI_REGEX = re.compile(
@@ -63,7 +70,7 @@ class CitationVerificationResult:
     def to_ascii_summary(self) -> str:
         status_icon = "[RETRACTED]" if self.retracted else ("[PASS]" if self.valid else "[FAIL]")
         lines = [
-            f"{status_icon} DOI: {self.doi}",
+            f"{status_icon} {'arXiv' if self.doi.lower().startswith('arxiv:') else 'DOI'}: {self.doi}",
             f"  Title   : {self.title or 'N/A'}",
             f"  Journal : {self.journal or 'N/A'}",
             f"  Citation: Vol {self.volume or '?'}, Issue {self.issue or '?'}, Pages {self.page or '?'}, Year {self.year or '?'}",
@@ -111,6 +118,68 @@ def extract_dois(text: str) -> list[str]:
             seen.add(norm.lower())
             cleaned.append(norm)
     return cleaned
+
+
+def normalize_arxiv_id(raw_id: str) -> str:
+    """Normalize an arXiv ID, URL, or 10.48550 DataCite DOI; return '' if invalid."""
+    clean = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/)?(?:10\.48550/arxiv\.|https?://(?:www\.)?arxiv\.org/(?:abs|pdf|html)/|arxiv\s*[:/]\s*)?", "", raw_id.strip("()[]<>.,; "), flags=re.I)
+    clean = re.sub(r"\.pdf$", "", clean.rstrip(".,;>]"), flags=re.I).strip()
+    return clean if _ARXIV_ID_RE.match(clean) else ""
+
+
+def extract_arxiv_ids(text: str) -> list[str]:
+    """Extract unique normalized arXiv IDs from explicit prefixes or URLs."""
+    return list({aid.lower(): aid for m in ARXIV_REGEX.finditer(text) if (aid := normalize_arxiv_id(m.group(1)))}.values())
+
+
+def _parse_arxiv_entry(entry: ET.Element, identifier: str) -> CitationVerificationResult:
+    txt = lambda tag: " ".join((entry.findtext(tag, "", _ATOM_NS) or "").split())  # noqa: E731
+    pub, comment, summary, jref, pub_doi = txt("atom:published"), txt("arxiv:comment"), txt("atom:summary"), txt("arxiv:journal_ref"), txt("arxiv:doi")
+    authors = [n.strip() for a in entry.findall("atom:author", _ATOM_NS) if (n := a.findtext("atom:name", "", _ATOM_NS)) and n.strip()]
+    withdrawn = bool(_WITHDRAWN_COMMENT_RE.search(comment) or _WITHDRAWN_SUMMARY_RE.search(summary))
+    notice = comment or "withdrawn"
+    return CitationVerificationResult(doi=identifier, valid=not withdrawn, title=txt("atom:title") or None, journal=jref or (f"arXiv (DOI: {pub_doi})" if pub_doi else "arXiv"), year=int(pub[:4]) if pub[:4].isdigit() else None, authors=authors, error=f"Withdrawn arXiv preprint ({notice})" if withdrawn else None, retracted=withdrawn, retraction_notices=[notice] if withdrawn else [])
+
+
+def verify_arxiv_batch(items: list[tuple[str, str]], timeout: float = 8.0, session: requests.Session | None = None) -> list[CitationVerificationResult]:
+    """Batch-verify (norm_id, display_id) pairs via the arXiv Atom API."""
+    http_client = session or requests
+    results: list[CitationVerificationResult] = []
+    for idx in range(0, len(items), _ARXIV_BATCH_SIZE):
+        if idx > 0:
+            time.sleep(3.0)
+        chunk = items[idx : idx + _ARXIV_BATCH_SIZE]
+        ids = [aid for aid, _ in chunk]
+        try:
+            resp = http_client.get(ARXIV_API_URL, params={"id_list": ",".join(ids), "max_results": len(ids)}, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+            if resp.status_code != 200:
+                raise RuntimeError(f"arXiv API returned HTTP {resp.status_code}")
+            root = ET.fromstring(resp.text)
+        except Exception as exc:
+            err = f"arXiv API timed out after {timeout}s" if isinstance(exc, requests.exceptions.Timeout) else f"arXiv request error: {exc}"
+            results.extend(CitationVerificationResult(doi=disp, valid=False, error=err) for _, disp in chunk)
+            continue
+        entries: dict[str, ET.Element] = {}
+        for entry in root.findall("atom:entry", _ATOM_NS):
+            eid = (entry.findtext("atom:id", "", _ATOM_NS) or "").strip()
+            if eid and "/api/errors" not in eid:
+                raw_id = eid.split("/abs/", 1)[-1].strip()
+                entries[raw_id.lower()] = entries[re.sub(r"v\d+$", "", raw_id, flags=re.I).lower()] = entry
+        results.extend(_parse_arxiv_entry(hit, disp) if (hit := entries.get(aid.lower())) is not None else CitationVerificationResult(doi=disp, valid=False, error="arXiv ID not found in arXiv registry") for aid, disp in chunk)
+    return results
+
+
+def verify_arxiv(raw_id: str, expected_title: str | None = None, timeout: float = 8.0, session: requests.Session | None = None, identifier: str | None = None) -> CitationVerificationResult:
+    """Verify a single arXiv preprint via the arXiv Atom API."""
+    aid = normalize_arxiv_id(raw_id)
+    disp = identifier or (f"arXiv:{aid}" if aid else raw_id)
+    if not aid:
+        return CitationVerificationResult(doi=disp, valid=False, error=f"Invalid arXiv ID syntax: '{raw_id}'")
+    res = verify_arxiv_batch([(aid, disp)], timeout=timeout, session=session)[0]
+    if expected_title and res.title:
+        res.title_similarity = _compute_token_similarity(expected_title, res.title)
+        res.title_match = res.title_similarity >= 0.45
+    return res
 
 
 def _extract_retraction_status(message: dict[str, Any]) -> tuple[bool, bool, list[str]]:
@@ -176,6 +245,8 @@ def verify_doi(
     Optionally compares against an expected title.
     """
     doi = normalize_doi(raw_doi)
+    if (arxiv_match := _ARXIV_DOI_RE.match(doi)):
+        return verify_arxiv(arxiv_match.group(1), expected_title=expected_title, timeout=timeout, session=session, identifier=doi)
     if not doi or not doi.startswith("10."):
         return CitationVerificationResult(
             doi=doi,
@@ -350,12 +421,18 @@ def verify_file(filepath: Path, timeout: float = 8.0) -> list[CitationVerificati
         raise FileNotFoundError(f"File not found: {filepath}")
 
     text = _read_document_text(filepath)
-    dois = extract_dois(text)
-    results = []
+    crossref_dois: list[str] = []
+    arxiv_map: dict[str, tuple[str, str]] = {}
+    for doi in extract_dois(text):
+        if (m := _ARXIV_DOI_RE.match(doi)) and (aid := normalize_arxiv_id(m.group(1))):
+            arxiv_map.setdefault(re.sub(r"v\d+$", "", aid, flags=re.I).lower(), (aid, doi))
+        else:
+            crossref_dois.append(doi)
+    for aid in extract_arxiv_ids(text):
+        arxiv_map.setdefault(re.sub(r"v\d+$", "", aid, flags=re.I).lower(), (aid, f"arXiv:{aid}"))
     with requests.Session() as session:
-        for doi in dois:
-            res = verify_doi(doi, timeout=timeout, session=session)
-            results.append(res)
+        results = [verify_doi(doi, timeout=timeout, session=session) for doi in crossref_dois]
+        results += verify_arxiv_batch(list(arxiv_map.values()), timeout=timeout, session=session) if arxiv_map else []
     return results
 
 
@@ -410,7 +487,8 @@ def main() -> int:
         return 0
 
     if args.doi:
-        res = verify_doi(args.doi, expected_title=args.title, timeout=args.timeout)
+        verifier = verify_arxiv if (not normalize_doi(args.doi).startswith("10.") and normalize_arxiv_id(args.doi)) else verify_doi
+        res = verifier(args.doi, expected_title=args.title, timeout=args.timeout)
         if args.json:
             print(json.dumps(res.to_dict(), indent=2))
         else:
