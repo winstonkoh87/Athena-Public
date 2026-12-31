@@ -1892,6 +1892,22 @@ def context_gate(
         "compact_applied": bool(compact_follow_up and (user_state_unchanged or deduplicated_chunk_ids)),
     }
 
+    if compact:
+        if isinstance(user_state, dict) and "_delta" not in user_state:
+            compact_user_state = {"_compact": True}
+            for key in ("rate_floor", "net_financial_position", "active_focus", "state_as_of"):
+                if key in user_state:
+                    compact_user_state[key] = user_state[key]
+            user_state = compact_user_state
+        if isinstance(intel_posture, dict):
+            intel_posture = {
+                k: v
+                for k, v in intel_posture.items()
+                if k in ("posture", "recon_required", "meta_frame_required", "recommend_required")
+            }
+        if isinstance(directive, str) and len(directive) > 240:
+            directive = directive[:239] + "…"
+
     response = {
         "context": search_results,
         "lambda": {
