@@ -650,6 +650,7 @@ def collect_vectors(
                         "code": item.get("metadata", {}).get("code") if item.get("metadata") else None,
                         "tags": (item.get("metadata", {}).get("tags") if item.get("metadata") else None) or [],
                         "chunk_index": chunk_idx,
+                        "vector_similarity": float(item.get("similarity", 0.0)),
                     },
                 )
             )
@@ -1030,6 +1031,7 @@ def collect_web_search(query: str, limit: int = 5) -> list[SearchResult]:
         headers = {"User-Agent": "Mozilla/5.0"}
         r = requests.get(url, headers=headers, timeout=6)
         if r.status_code != 200:
+            _record_channel_health("web_search", "failed", f"DuckDuckGo HTTP {r.status_code}")
             return []
 
         # Split by the result div tag to handle nested tags robustly
@@ -1065,9 +1067,12 @@ def collect_web_search(query: str, limit: int = 5) -> list[SearchResult]:
                         metadata={"path": target_url, "fetched_at": datetime.now(timezone.utc).isoformat()},
                     )
                 )
-    except Exception:
-        pass
+        _record_channel_health("web_search", "ok")
+    except Exception as exc:
+        _record_channel_health("web_search", "failed", f"{type(exc).__name__}: {exc}")
     return results
+
+
 def collect_web_search_v2(query: str, limit: int = 5) -> list[SearchResult]:
     """Web search via provider layer (P1.2). Falls back to legacy DDG scraper."""
     try:
@@ -1088,10 +1093,80 @@ def collect_web_search_v2(query: str, limit: int = 5) -> list[SearchResult]:
                     },
                 )
             )
+        grounding = meta.get("grounding_status") if isinstance(meta, dict) else getattr(meta, "grounding_status", "ok")
+        if grounding in ("tool_error", "degraded") or (not results and isinstance(meta, dict) and meta.get("errors")):
+            err_msg = str(meta.get("errors") if isinstance(meta, dict) else grounding)
+            _record_channel_health("web_search", "failed", err_msg[:200])
+        else:
+            _record_channel_health("web_search", "ok")
         return results
     except Exception:
-        # Fallback to legacy scraper
+        # Fallback to legacy scraper (records web_search failure if it also fails)
         return collect_web_search(query, limit)
+
+
+def apply_evidence_contract(
+    results: list[SearchResult],
+    *,
+    profiling: bool = False,
+) -> tuple[list[SearchResult], int]:
+    """Enforce TD-084 EvidenceContract provenance filtering on live retrieval results.
+
+    Always suppresses SUPERSEDED/DISPUTED records when explicitly tagged via
+    ``claim_status`` / ``status``. In interpersonal/profiling queries, also
+    delegates to ``filter_claims_for_profiling`` to suppress ``design_proposal``
+    artifacts so agent-authored branding concepts cannot inflate corroboration.
+    """
+    if not results:
+        return results, 0
+
+    from athena.intelligence.evidence_contract import (
+        ClaimKind,
+        ClaimStatus,
+        EvidenceClaim,
+        filter_claims_for_profiling,
+    )
+
+    kept: list[SearchResult] = []
+    suppressed = 0
+    for doc in results:
+        meta = doc.metadata or {}
+        kind_raw = str(meta.get("claim_kind") or "").strip().lower()
+        status_raw = str(meta.get("claim_status") or meta.get("status") or "").strip().lower()
+
+        if not kind_raw and status_raw not in ("superseded", "disputed"):
+            kept.append(doc)
+            continue
+
+        try:
+            kind = ClaimKind(kind_raw) if kind_raw else ClaimKind.OBSERVATION
+        except ValueError:
+            kind = ClaimKind.INFERENCE
+
+        try:
+            status = ClaimStatus(status_raw) if status_raw else ClaimStatus.ACTIVE
+        except ValueError:
+            status = ClaimStatus.ACTIVE
+
+        claim = EvidenceClaim(
+            claim_id=doc.id,
+            claim_kind=kind,
+            statement=doc.content[:120],
+            source_refs=[str(meta.get("path", ""))] if meta.get("path") else [],
+            status=status,
+        )
+
+        if profiling:
+            if not filter_claims_for_profiling([claim]):
+                suppressed += 1
+                continue
+        elif status in {ClaimStatus.SUPERSEDED, ClaimStatus.DISPUTED}:
+            suppressed += 1
+            continue
+
+        kept.append(doc)
+
+    return kept, suppressed
 
 
 # --- Fusion Logic ---
@@ -1181,6 +1256,7 @@ def weighted_rrf(
     fused_scores: defaultdict[str, float] = defaultdict(float)
     doc_map = {}
     doc_signals: defaultdict[str, dict[str, Any]] = defaultdict(dict)
+    doc_vector_sim: dict[str, float] = {}
     seen_sources_per_key: defaultdict[str, set[str]] = defaultdict(set)
     weights = get_intent_weights(intent)
 
@@ -1230,6 +1306,16 @@ def weighted_rrf(
             contrib = weight * score_mod * temporal_mod * (1.0 / (k + rank))
             fused_scores[key] += contrib
 
+            raw_vec_sim = (
+                doc.metadata.get("vector_similarity")
+                if isinstance(getattr(doc, "metadata", None), dict)
+                else None
+            )
+            if isinstance(raw_vec_sim, (int, float)) and not isinstance(raw_vec_sim, bool):
+                sim_val = float(raw_vec_sim)
+                if key not in doc_vector_sim or sim_val > doc_vector_sim[key]:
+                    doc_vector_sim[key] = sim_val
+
             if key not in doc_map:
                 doc_map[key] = doc
             else:
@@ -1245,6 +1331,9 @@ def weighted_rrf(
         doc = doc_map[key]
         doc.rrf_score = score
         doc.signals = doc_signals[key]
+        if key in doc_vector_sim:
+            doc.metadata["vector_similarity"] = doc_vector_sim[key]
+            doc.signals["vector_similarity"] = round(doc_vector_sim[key], 5)
         if len(doc_signals[key]) > 1:
             doc.metadata["multi_channel"] = True
             doc.signals["channels"] = list(doc_signals[key].keys())
@@ -1324,6 +1413,92 @@ def weighted_rrf(
     return diversified + overflow
 
 
+SUMMARY_DOC_BASENAMES = frozenset(
+    {
+        "protocol_summaries.md",
+        "knowledge_graph.md",
+        "case_study_index.md",
+        "meta_patterns.md",
+        "memory.md",
+        "activecontext.md",
+        "skill_index.md",
+    }
+)
+
+
+def _is_summary_doc(doc: SearchResult) -> bool:
+    meta = getattr(doc, "metadata", None) or {}
+    if meta.get("is_summary"):
+        return True
+    raw_path = str(meta.get("path") or "").strip()
+    if raw_path and Path(raw_path).name.lower() in SUMMARY_DOC_BASENAMES:
+        return True
+    doc_id_lower = str(getattr(doc, "id", "") or "").lower()
+    return any(name in doc_id_lower for name in SUMMARY_DOC_BASENAMES)
+
+
+def apply_memory_context_guards(
+    rows: list[SearchResult],
+    *,
+    limit: int,
+    evidence_floor: float = 0.0,
+    summary_quota: float | None = None,
+) -> tuple[list[SearchResult], bool]:
+    """Post-fusion guards adapted from RAGFlow v1.1.0 memory_context_guards.go.
+
+    - ``evidence_floor``: checks best raw dense similarity; if below floor,
+      returns ``([], True)`` (clean abstention). Auto-disables when no row
+      carries dense similarity so local-only/degraded mode never falsely abstains.
+    - ``summary_quota``: page-scoped share [0, 1) of ``limit`` (NOT the full
+      fused pool) that summary/index docs may occupy. Excess summaries are
+      deferred after primary docs and backfilled only when primary docs cannot
+      fill the page.
+    """
+    if not rows:
+        return rows, False
+
+    if evidence_floor > 0.0:
+        sims: list[float] = []
+        for row in rows:
+            sig_sim = (getattr(row, "signals", None) or {}).get("vector_similarity")
+            meta_sim = (getattr(row, "metadata", None) or {}).get("vector_similarity")
+            val = sig_sim if isinstance(sig_sim, (int, float)) and not isinstance(sig_sim, bool) else meta_sim
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                sims.append(float(val))
+        if sims and max(sims) < evidence_floor:
+            return [], True
+
+    if summary_quota is not None and 0.0 <= summary_quota < 1.0:
+        page_len = min(max(limit, 1), len(rows))
+        allowed = int(page_len * summary_quota)
+        kept_summaries = 0
+        page: list[SearchResult] = []
+        deferred: list[SearchResult] = []
+        tail: list[SearchResult] = []
+
+        for idx, row in enumerate(rows):
+            if len(page) >= page_len:
+                tail = rows[idx:]
+                break
+            if _is_summary_doc(row):
+                if kept_summaries < allowed:
+                    page.append(row)
+                    kept_summaries += 1
+                else:
+                    deferred.append(row)
+            else:
+                page.append(row)
+
+        if len(page) < page_len and deferred:
+            needed = page_len - len(page)
+            page.extend(deferred[:needed])
+            deferred = deferred[needed:]
+
+        return page + deferred + tail, False
+
+    return rows, False
+
+
 def redact_query_for_web(query: str, intent: str) -> tuple[str, bool]:
     """Redact personal information from a query before sending to web search.
 
@@ -1400,6 +1575,8 @@ def run_search(
     web: bool | None = None,  # None = auto via needs_web(); True/False = explicit override
     print_output: bool = True,  # When False, suppresses printing to stdout and returns payload directly
     vector_mode: str = "always",  # "always" | "auto" (speculative local-first w/ quality floor) | "local"
+    evidence_floor: float = 0.0,  # Optional dense similarity floor for abstention (0 disables)
+    summary_quota: float | None = None,  # Optional page-scoped summary doc quota [0, 1)
 ):
     import time
     t0 = time.time()
@@ -1690,10 +1867,12 @@ def run_search(
                             if not json_output:
                                 print(f"   ⚠️ {source} timed out or failed: {e}", file=sys.stderr)
                             lists[source] = []
+                            status = "timeout" if isinstance(e, TimeoutError) else "failed"
                             if source == "vector":
-                                status = "timeout" if isinstance(e, TimeoutError) else "failed"
                                 _record_channel_health("vector", status, str(e))
                                 vector_failed = True
+                            elif source == "web_search":
+                                _record_channel_health("web_search", status, str(e))
             finally:
                 executor.shutdown(wait=wait_on_exit, cancel_futures=not wait_on_exit)
 
@@ -1760,18 +1939,37 @@ def run_search(
             else:
                 cache.set(query, fused_results, scope=search_scope)
 
-    # 4. Filter
+    # 4. Filter (TD-084 EvidenceContract provenance gate + optional strict threshold)
+    _profiling_query = bool(
+        re.search(
+            r"\b(profil\w*|psy-585|interpersonal|motives?|narcissis\w*|machiavell\w*|red flags?|vetting|counterparty)\b",
+            query,
+            re.IGNORECASE,
+        )
+    )
+    fused_results, _contract_suppressed = apply_evidence_contract(
+        fused_results,
+        profiling=_profiling_query,
+    )
+    suppressed_count = _contract_suppressed
     if strict:
         high_conf = [r for r in fused_results if r.rrf_score >= CONFIDENCE_MED]
         low_conf = [r for r in fused_results if r.rrf_score < CONFIDENCE_MED]
-        suppressed_count = len(low_conf)
+        suppressed_count += len(low_conf)
         fused_results = high_conf
-        if not json_output and suppressed_count > 0:
+        if not json_output and len(low_conf) > 0:
             print(
-                f"\n   🛡️ STRICT MODE: {suppressed_count} low-confidence result(s) suppressed"
+                f"\n   🛡️ STRICT MODE: {len(low_conf)} low-confidence result(s) suppressed"
             )
     else:
         suppressed_count = 0
+
+    fused_results, abstained = apply_memory_context_guards(
+        fused_results,
+        limit=limit,
+        evidence_floor=evidence_floor,
+        summary_quota=summary_quota,
+    )
 
     if not json_output and fused_results:
         if vector_failed:
@@ -1784,25 +1982,31 @@ def run_search(
     # 5. Present
     if not fused_results:
         if json_output:
-            print(
-                json.dumps(
-                    {
-                        "results": [],
-                        "suppressed": suppressed_count,
-                        "intent": detected_intent,
-                        "degraded_recall": vector_failed,
-                        "quality": "degraded" if vector_failed else "miss",
-                        "message": "No high-confidence results",
-                    }
-                )
-            )
+            empty_payload: dict[str, Any] = {
+                "results": [],
+                "suppressed": suppressed_count,
+                "intent": detected_intent,
+                "degraded_recall": vector_failed,
+                "quality": "degraded" if vector_failed else "miss",
+                "abstained": abstained,
+                "message": (
+                    "Abstained: dense evidence below floor"
+                    if abstained
+                    else "No high-confidence results"
+                ),
+            }
+            if print_output:
+                print(json.dumps(empty_payload))
+            _request_health_tls.active = _prev_request_health
+            return empty_payload
         else:
             print(
-                "  (No high-confidence results found)"
-                if strict
-                else "  (No results found)"
+                "  (Abstained: dense evidence below floor)"
+                if abstained
+                else ("  (No high-confidence results found)" if strict else "  (No results found)")
             )
-        return
+            _request_health_tls.active = _prev_request_health
+            return
 
     if not json_output:
         print(f"\n🏆 TOP {limit} RESULTS:")
@@ -1853,6 +2057,7 @@ def run_search(
             "intent": detected_intent,
             "degraded_recall": is_degraded,  # FIX-03 & F-01: Surface true health to MCP consumers
             "quality": "degraded" if is_degraded else "hit",
+            "abstained": False,
             "channels_failed": channel_failures,
             "rerank_used": rerank_used,
             "lambda": {

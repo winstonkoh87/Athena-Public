@@ -54,6 +54,25 @@ _DATE_BOUND_HINT_RE = re.compile(
     re.IGNORECASE,
 )
 _ISO_DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_ISO_DATE_ANY_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_YEAR_ZERO_DATE_RE = re.compile(r"\b0000-\d{2}-\d{2}\b")
+_DEADLINE_PREFIX_RE = re.compile(
+    r"\b(?:by|due|before|until|deadline|expires_at)\b[\s:=-]*$",
+    re.IGNORECASE,
+)
+_RELATIVE_DATE_RE = re.compile(
+    r"\b(?:yesterday|tomorrow|last\s+week|next\s+week|last\s+month|earlier\s+today)\b",
+    re.IGNORECASE,
+)
+_VALID_ISO_ANCHOR_RE = re.compile(r"\b(?:19|20)\d{2}-\d{2}-\d{2}\b")
+_EXAMPLE_MARKER_RE = re.compile(
+    r"\b(?:for\s+example|e\.g\.|sample\s+config|hypothetical|illustrative\s+example)\b",
+    re.IGNORECASE,
+)
+_ADOPTION_MARKER_RE = re.compile(
+    r"\b(?:adopted|confirmed|chosen|decided|ratified|committed|using)\b",
+    re.IGNORECASE,
+)
 _CONFIDENCE_RANK = {"low": 1, "medium": 2, "high": 3}
 
 _STOPWORDS = frozenset(
@@ -256,6 +275,49 @@ def is_imminent(
     exp_utc = expires_at.replace(tzinfo=timezone.utc) if expires_at.tzinfo is None else expires_at.astimezone(timezone.utc)
     delta_s = (exp_utc - now_utc).total_seconds()
     return 0.0 < delta_s <= hours * 3600.0
+
+
+def parse_occurred_date(text: str) -> date | None:
+    """Extract the first valid non-deadline ISO occurrence date from text.
+
+    Rejects placeholder year ``0000`` and skips dates immediately preceded by
+    deadline qualifiers (by/due/before/until/deadline/expires_at).
+    """
+    if not text:
+        return None
+    for match in _ISO_DATE_ANY_RE.finditer(text):
+        year, month, day = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        if year == 0:
+            continue
+        prefix_start = max(0, match.start() - 25)
+        prefix = text[prefix_start : match.start()]
+        if _DEADLINE_PREFIX_RE.search(prefix):
+            continue
+        try:
+            return date(year, month, day)
+        except ValueError:
+            continue
+    return None
+
+
+def check_extraction_hygiene(text: str) -> list[str]:
+    """Check extracted memory/checkpoint text for temporal & provenance hazards."""
+    warnings: list[str] = []
+    if not text:
+        return warnings
+    if _YEAR_ZERO_DATE_RE.search(text):
+        warnings.append(
+            "YEAR_ZERO_DATE: Placeholder 0000-MM-DD date detected; omit unknown years instead."
+        )
+    if _RELATIVE_DATE_RE.search(text) and not _VALID_ISO_ANCHOR_RE.search(text):
+        warnings.append(
+            "UNANCHORED_RELATIVE_DATE: Relative date phrase found without an ISO YYYY-MM-DD anchor."
+        )
+    if _EXAMPLE_MARKER_RE.search(text) and not _ADOPTION_MARKER_RE.search(text):
+        warnings.append(
+            "UNADOPTED_ASSISTANT_EXAMPLE: Illustrative example marker detected without explicit adoption."
+        )
+    return warnings
 
 
 def _parse_system_row(line: str, line_num: int) -> dict[str, Any] | None:

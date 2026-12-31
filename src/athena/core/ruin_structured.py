@@ -175,16 +175,24 @@ class StructuredRuinCheck:
         ):
             return False, ["data_exfiltration_risk"]
 
-        # 3b. Find destructive action detection (-delete, -exec rm)
-        if (
-            cmd_name == "find"
-            and (
-                any(t in ("-delete", "delete") for t in tokens)
-                or ("-exec" in tokens and any(rm in tokens for rm in ("rm", "unlink", "truncate")))
-            )
-            and any(p in command for p in (".context", ".agent", "CANONICAL", "PROJECTS"))
+        # 3b. Find destructive action detection (-delete, -exec rm/unlink/truncate)
+        if cmd_name == "find" and (
+            any(t in ("-delete", "delete") for t in tokens)
+            or ("-exec" in tokens and any(rm in tokens for rm in ("rm", "unlink", "truncate")))
         ):
-            return False, ["find_destructive_call_on_protected_path"]
+            find_targets = [
+                t.strip("'\"") for t in tokens[1:]
+                if not t.startswith("-") and t not in ("delete", "rm", "unlink", "truncate", "{}", "+", ";")
+            ]
+            protected_find_roots = (".", "./", "/", "src", "tests", "scripts", ".git", ".context", ".agent", "CANONICAL", "PROJECTS")
+            if any(
+                p in command
+                for p in (".context", ".agent", "CANONICAL", "PROJECTS")
+            ) or any(
+                tgt in protected_find_roots or tgt.startswith((".context/", ".agent/", "src/", "tests/", "scripts/", ".git/"))
+                for tgt in find_targets[:3]
+            ):
+                return False, ["find_destructive_call_on_protected_path"]
 
         # 3c. Moving/relocating protected memory directories
         if cmd_name == "mv" and len(tokens) >= 3:
@@ -194,18 +202,39 @@ class StructuredRuinCheck:
                 if clean_src in (".context", ".agent") or clean_src.startswith((".context/", ".agent/")):
                     return False, ["moving_protected_memory_path"]
 
-        # 3d. Secret-file shell read protection across chained subcommands
+        # 3d. Secret-file shell read protection + 3e. Encoded/remote pipe-to-shell veto
         subcommands: list[list[str]] = []
         current_seg: list[str] = []
+        pipe_stages: list[list[str]] = []
+        current_pipe: list[str] = []
         for tok in tokens:
-            if tok in ("&&", "||", ";", "|"):
+            if tok == "|":
                 if current_seg:
                     subcommands.append(current_seg)
                     current_seg = []
+                if current_pipe:
+                    pipe_stages.append(current_pipe)
+                    current_pipe = []
+            elif tok in ("&&", "||", ";"):
+                if current_seg:
+                    subcommands.append(current_seg)
+                    current_seg = []
+                if current_pipe:
+                    pipe_stages.append(current_pipe)
+                    current_pipe = []
+                # Evaluate pipe chain accumulated within this command list segment
+                if len(pipe_stages) >= 2 and self._is_pipe_to_shell_indirection(pipe_stages):
+                    return False, ["pipe_to_shell_indirection"]
+                pipe_stages = []
             else:
                 current_seg.append(tok)
+                current_pipe.append(tok)
         if current_seg:
             subcommands.append(current_seg)
+        if current_pipe:
+            pipe_stages.append(current_pipe)
+        if len(pipe_stages) >= 2 and self._is_pipe_to_shell_indirection(pipe_stages):
+            return False, ["pipe_to_shell_indirection"]
 
         for seg in subcommands:
             seg_cmd = Path(seg[0]).name.lower()
@@ -275,6 +304,26 @@ class StructuredRuinCheck:
         )
 
         return (not veto), red_flags
+
+    @classmethod
+    def _is_pipe_to_shell_indirection(cls, pipe_stages: list[list[str]]) -> bool:
+        """Detect encoded (base64 -d | sh) or remote (curl/wget | sh) pipe-to-shell chains."""
+        shells = {"sh", "bash", "zsh", "dash", "ksh", "python", "python3", "perl", "ruby"}
+        has_decoder_or_fetch = False
+        for stage in pipe_stages[:-1]:
+            if not stage:
+                continue
+            cmd = Path(stage[0]).name.lower()
+            if cmd in ("curl", "wget") or (
+                cmd == "base64" and any(t in ("-d", "-D", "--decode") for t in stage[1:])
+            ):
+                has_decoder_or_fetch = True
+        if not has_decoder_or_fetch:
+            return False
+        for stage in pipe_stages[1:]:
+            if stage and Path(stage[0]).name.lower() in shells:
+                return True
+        return False
 
     def _extract_paths(self, tokens: list[str]) -> list[Path]:
         """Helper to extract non-flag tokens as potential file/directory paths."""

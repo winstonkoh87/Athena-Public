@@ -79,6 +79,7 @@ EXEMPTIONS: list[tuple[str, str, str]] = [
     ("*", r"\(v[0-9][0-9A-Za-z.\-]*\+?\)", "introduced-in markers, pinned by design"),
     ("*", r"v[0-9][0-9A-Za-z.\-]*\+", "'version X and later' markers"),
     ("*", r"v[0-9][0-9A-Za-z.\-]*\s*(?:→|->)\s*v?[0-9]", "version-transition prose"),
+    ("*", r"(?:RAGFlow)\s+v[0-9][0-9A-Za-z.\-]*", "upstream third-party software version citation, not Athena's system version"),
 
     # Per-document stamps rather than the system version.
     ("Athena-Public.wiki/*", r".", "vendored wiki pages carry per-page stamps"),

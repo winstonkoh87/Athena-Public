@@ -334,7 +334,7 @@ def gather_boot_status(days: int = 30, force_summaries: bool = False) -> dict[st
     health_thread.start()
 
     futures: dict[str, Future[Any]] = {}
-    executor = ThreadPoolExecutor(max_workers=7, thread_name_prefix="boot-local")
+    executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="boot-local")
     try:
         futures["accountability"] = executor.submit(_run_accountability)
         futures["maintenance_ratio"] = executor.submit(_run_maintenance_ratio, days)

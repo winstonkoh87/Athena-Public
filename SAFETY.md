@@ -14,10 +14,10 @@ If you or someone you know is in crisis:
 
 | Region | Service | Number |
 |:-------|:--------|:-------|
-| Singapore | Samaritans of Singapore (SOS) | 1800-221-4444 |
-| Singapore | Institute of Mental Health | 6389-2222 |
-| International | Crisis Text Line | Text HOME to 741741 |
-| International | Emergency Services | 112 / 911 / 999 |
+| Singapore | Samaritans of Singapore (SOS) | 1-767 (24h; legacy 1800-221-4444) or WhatsApp 9151 1767 | <!-- pds:allow -->
+| Singapore | Institute of Mental Health (IMH) | 6389 2222 (24h) |
+| Singapore | Emergency Services | 995 (Ambulance/SCDF) or 999 (Police) |
+| International | Find A Helpline | https://findahelpline.com |
 
 ## Responsible Use
 

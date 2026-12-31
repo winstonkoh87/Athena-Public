@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from athena.tools.web_triggers import (
     is_in_game_optimization_trap,
+    is_modality_lock_in,
     is_underspecified_optimization,
     needs_web,
 )
@@ -209,6 +210,85 @@ class TestInGameOptimizationTrap(unittest.TestCase):
         self.assertFalse(is_in_game_optimization_trap(
             "How do I speed up a Python loop over 100k integers using list comprehension?"
         ))
+
+
+class TestModalityLockIn(unittest.TestCase):
+    """Tests for Premise-Locking / Single-Modality Incumbent detector (ETS blind-spot ratchet)."""
+
+    def test_modality_lock_in_fires_on_incumbent_and_explicit_lateral(self):
+        self.assertTrue(is_modality_lock_in(
+            "Compare KKKL vs Causeway Link bus from Larkin Sentral to KL TBS"
+        ))
+        self.assertTrue(is_modality_lock_in(
+            "Audit Grab fare from JB CIQ to Larkin for my next KL trip"
+        ))
+        self.assertTrue(is_modality_lock_in(
+            "Optimize my Carousell ads and coin spend for FYP leads"
+        ))
+        self.assertTrue(is_modality_lock_in(
+            "Compare MariBank vs Revolut ATM FX spread in Malaysia"
+        ))
+        self.assertTrue(is_modality_lock_in(
+            "How do I reduce FX broker MT5 spread friction on Gold?"
+        ))
+        self.assertTrue(is_modality_lock_in(
+            "LATERAL: check my JB to KL transit setup"
+        ))
+        self.assertTrue(is_modality_lock_in(
+            "Zero-base review of my consulting lead channels"
+        ))
+
+    def test_modality_lock_in_false_on_code_and_routine_queries(self):
+        self.assertFalse(is_modality_lock_in(
+            "How do I optimize a Python event bus queue latency in SQLite?"
+        ))
+        self.assertFalse(is_modality_lock_in("What is Protocol 138?"))
+        self.assertFalse(is_modality_lock_in("Explain the triple-lock governance system"))
+        self.assertFalse(is_modality_lock_in("What is my rate floor?"))
+        self.assertFalse(is_modality_lock_in("Should I take the deal or walk away?"))
+
+    def test_needs_web_triggers_wide_beam_on_modality_lock_in(self):
+        self.assertEqual(
+            needs_web("Compare KKKL vs Causeway Link bus from Larkin Sentral to KL TBS", "GENERAL"),
+            (True, "modality_wide_beam"),
+        )
+        self.assertEqual(
+            needs_web("Compare KKKL vs Causeway Link bus from Larkin Sentral to KL TBS", "PERSONALISED_DECISION"),
+            (True, "modality_wide_beam"),
+        )
+        self.assertEqual(
+            needs_web("what is Protocol 138 lateral thinking", "SYSTEM_KNOWLEDGE"),
+            (False, "internal_system"),
+        )
+
+    def test_mcp_classify_turn_and_context_gate_emit_lateral_directive(self):
+        from athena.mcp_server import classify_turn, context_gate
+
+        q = "Compare KKKL vs Causeway Link bus from Larkin Sentral to KL TBS"
+        ct = classify_turn(q)
+        self.assertTrue(ct["modality_lock_in"])
+        self.assertTrue(ct["web_required"])
+        self.assertEqual(ct["web_reason"], "modality_wide_beam")
+
+        fake_search = {
+            "results": [{"id": "doc1", "content": "Larkin bus log", "rrf_score": 0.05}],
+            "user_state": {"rate_floor": "S$150/hr"},
+        }
+        with (
+            patch("athena.tools.meta_pattern_matcher.detect_latent_meta_patterns", return_value=[]),
+            patch("athena.tools.search.run_search", return_value=fake_search),
+        ):
+            cg = context_gate(q, limit=3, web=False)
+        self.assertTrue(cg["modality_lock_in"])
+        self.assertIn("LATERAL / WIDE-BEAM OSINT DIRECTIVE", cg["directive"])
+
+        with (
+            patch("athena.tools.meta_pattern_matcher.detect_latent_meta_patterns", return_value=[]),
+            patch("athena.tools.search.run_search", return_value=fake_search),
+        ):
+            cg_clean = context_gate("What is Protocol 138?", limit=3, web=False)
+        self.assertFalse(cg_clean["modality_lock_in"])
+        self.assertNotIn("LATERAL / WIDE-BEAM OSINT DIRECTIVE", cg_clean["directive"])
 
 
 if __name__ == '__main__':

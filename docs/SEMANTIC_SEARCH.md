@@ -6,7 +6,7 @@ tracks:
 
 # Semantic Search: 5-Channel Parallel Hybrid RAG
 
-> **Last Updated**: 13 December 2026  
+> **Last Updated**: 19 December 2026  
 > **Purpose**: How Athena finds and retrieves relevant context using five parallel retrieval channels fused via Weighted RRF and cross-encoder reranking
 
 ---
@@ -76,6 +76,11 @@ Vector results are split by subtype (`protocol`, `case_study`, `session`, `user_
 ### 4. Cross-Encoder Reranking
 
 `rerank_results()` scores the top **50** fused candidates (not just top 25) to rescue relevant documents that rank lower in pure RRF, then returns the final `top_k` results.
+
+### 5. Optional Post-Fusion Context Guards & MCP Wire Budgeting (S1990)
+
+- **Post-fusion guards (`apply_memory_context_guards` in `src/athena/tools/search.py`)**: Raw `vector_similarity` is preserved across `weighted_rrf()` multi-channel merges. Callers can opt into `evidence_floor` (abstains cleanly with `abstained=True` when best dense similarity falls below floor; auto-disables when no dense scores are present) and page-scoped `summary_quota` (caps summary/index docs as a share of `limit`, deferring excess summaries and backfilling thin pages).
+- **Wire-exact MCP budgeting (`src/athena/tools/mcp_budget.py`)**: Both `smart_search` and `context_gate` accept optional `max_chars` and `compact` arguments, binary-searching character caps against actual compact JSON length (including `budget.wire_chars`), preserving up to 3 leading ~80-char compact previews, and hoisting identical `source`/`path` keys into `shared_source`.
 
 ---
 

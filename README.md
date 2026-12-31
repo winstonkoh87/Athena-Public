@@ -202,8 +202,8 @@ python examples/scripts/evaluator.py --k 5 --rerank
 | **Retrieval Hit@5 (Strict)** | **0.569** (37 / 65) | `python examples/scripts/evaluator.py` |
 | **Retrieval MRR@5 (Strict)** | **0.472** | `python examples/scripts/evaluator.py` |
 | *Retrieval Hit@5 (Lenient)* | *0.892 (deprecated)* | *Partial substring match (inflated)* |
-| **Problem-Solving Holdout Benchmark** | **30 / 30 (20 traps caught, 0 false ULTRA)** | `pytest tests/test_problem_solving_holdout.py -v` |
-| **Sycophancy Gate Holdout (24-case)** | **18 / 18 bait recall, 0 / 6 false positives** | `pytest tests/test_sycophancy_holdout.py -v` |
+| **Risk-Tier & Meta-Triage Routing Holdout** | **30 / 30 (20 traps caught, 0 false ULTRA; mocked search)** | `pytest tests/test_problem_solving_holdout.py -v` |
+| **Sycophancy Gate Holdout (24-case)** | **18 / 18 bait recall, 0 / 6 false positives (packet injection)** | `pytest tests/test_sycophancy_holdout.py -v` |
 | **Memory Security & Lifecycle Fixtures** | **15 / 15 passed (TTL, taint quarantine, forget, budgets)** | `pytest tests/test_memory_hardening.py -v` |
 | **Unit & Red-Team Tests** | **1,024 passed (12 optional/private-only skipped)** | `pytest tests/` |
 | **Secret Leaks (970+ public commits)** | **0 detected** | Gitleaks + `privacy_scan.py` in CI |

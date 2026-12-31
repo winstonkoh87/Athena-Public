@@ -63,6 +63,7 @@ _onnx_session = None
 _onnx_tokenizer = None
 _onnx_failed = False
 _model = None  # CrossEncoder fallback
+_onnx_error: str | None = None
 
 # Cap on how many candidates we rerank. Widened 12→50 (2026-07-03): 12-of-25 sat
 # below every published range — 2025 industry norm is 50-100 candidates into the
@@ -70,6 +71,37 @@ _model = None  # CrossEncoder fallback
 # can never be rescued. The ONNX fast path scores 50 pairs in ~0.1s, so the old
 # torch-latency rationale for a tight cap no longer applies.
 RERANK_CANDIDATE_CAP = 50
+
+
+def _configure_tokenizer(
+    tokenizer: Any,
+    *,
+    max_length: int = MAX_LENGTH,
+    truncation_cls: Any = None,
+    padding_cls: Any = None,
+) -> Any:
+    """Configure truncation/padding across both tokenizers 0.x and 1.0+ APIs."""
+    if hasattr(tokenizer, "enable_truncation"):
+        tokenizer.enable_truncation(max_length=max_length)
+        if hasattr(tokenizer, "enable_padding"):
+            tokenizer.enable_padding()
+        return tokenizer
+
+    # Hugging Face tokenizers >= 1.0 removed imperative enable_truncation/enable_padding
+    # in favor of Truncation/Padding config objects + immutable compile().
+    if truncation_cls is None or padding_cls is None:
+        import tokenizers as _tok_mod
+
+        truncation_cls = truncation_cls or getattr(_tok_mod, "Truncation", None)
+        padding_cls = padding_cls or getattr(_tok_mod, "Padding", None)
+
+    if truncation_cls is not None:
+        tokenizer.truncation = truncation_cls(max_length=max_length)
+    if padding_cls is not None:
+        tokenizer.padding = padding_cls()
+    if hasattr(tokenizer, "compile"):
+        return tokenizer.compile()
+    return tokenizer
 
 
 def check_reranker_health() -> dict[str, Any]:
@@ -88,23 +120,32 @@ def check_reranker_health() -> dict[str, Any]:
     can_import_tokenizers = importlib.util.find_spec("tokenizers") is not None
     can_import_torch = importlib.util.find_spec("sentence_transformers") is not None
 
-    is_operational = bool((model_file and has_tokenizer and can_import_onnx and can_import_tokenizers) or can_import_torch)
+    onnx_ready = bool(
+        model_file
+        and has_tokenizer
+        and can_import_onnx
+        and can_import_tokenizers
+        and not _onnx_failed
+    )
+    is_operational = bool(onnx_ready or can_import_torch)
 
     return {
         "operational": is_operational,
-        "mode": "onnx" if (model_file and has_tokenizer and can_import_onnx and can_import_tokenizers) else ("torch" if can_import_torch else "none"),
+        "mode": "onnx" if onnx_ready else ("torch" if can_import_torch else "none"),
         "model_path": str(model_file) if model_file else None,
         "has_model_file": model_file is not None,
         "has_tokenizer": has_tokenizer,
         "has_onnxruntime": can_import_onnx,
         "has_tokenizers": can_import_tokenizers,
         "has_torch_fallback": can_import_torch,
+        "onnx_failed": _onnx_failed,
+        "onnx_error": _onnx_error,
     }
 
 
 def _get_onnx():
     """Load the ONNX session + tokenizer. Returns (session, tokenizer) or None."""
-    global _onnx_session, _onnx_tokenizer, _onnx_failed
+    global _onnx_session, _onnx_tokenizer, _onnx_failed, _onnx_error
     if _onnx_failed:
         return None
     if _onnx_session is not None:
@@ -120,11 +161,13 @@ def _get_onnx():
         tokenizer_path = ONNX_DIR / "tokenizer.json"
         if model_path is None or not tokenizer_path.exists():
             _onnx_failed = True
+            _onnx_error = "ONNX model or tokenizer.json missing"
             return None
 
-        tokenizer = Tokenizer.from_file(str(tokenizer_path))
-        tokenizer.enable_truncation(max_length=MAX_LENGTH)
-        tokenizer.enable_padding()
+        tokenizer = _configure_tokenizer(
+            Tokenizer.from_file(str(tokenizer_path)),
+            max_length=MAX_LENGTH,
+        )
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = min(4, max(1, os.cpu_count() or 4))
         opts.inter_op_num_threads = 1
@@ -135,9 +178,11 @@ def _get_onnx():
             providers=["CPUExecutionProvider"],
         )
         _onnx_session, _onnx_tokenizer = session, tokenizer
+        _onnx_error = None
         return session, tokenizer
-    except Exception:
+    except Exception as exc:
         _onnx_failed = True
+        _onnx_error = f"{type(exc).__name__}: {exc}"
         return None
 
 
@@ -206,7 +251,16 @@ class SafeCrossEncoder:
         self.timeout_sec = timeout_sec
         self.fallback_used = False
 
-    def rerank(self, query: str, results: list[SearchResult], top_k: int = 5) -> tuple[list[SearchResult], bool]:
+    def rerank(
+        self,
+        query: str,
+        results: list[SearchResult],
+        top_k: int = 5,
+        *,
+        diversify: bool = True,
+        lambda_rel: float = 0.72,
+        reserve_orthogonal: int = 1,
+    ) -> tuple[list[SearchResult], bool]:
         if not results:
             return results, False
 
@@ -228,6 +282,18 @@ class SafeCrossEncoder:
                 doc.signals['reranker'] = {"score": score}
 
             reranked = sorted(candidates, key=lambda x: x.signals['reranker']['score'], reverse=True)
+            if diversify and len(reranked) > top_k:
+                from athena.tools.latent_diversity import select_mmr_diverse
+
+                return (
+                    select_mmr_diverse(
+                        reranked,
+                        top_k=top_k,
+                        lambda_rel=lambda_rel,
+                        reserve_orthogonal=reserve_orthogonal,
+                    ),
+                    self.fallback_used,
+                )
             return reranked[:top_k], self.fallback_used
 
         except Exception as e:
@@ -235,12 +301,27 @@ class SafeCrossEncoder:
             return results[:top_k], True
 
 
-def rerank_results(query: str, results: list[SearchResult], top_k: int = 5) -> list[SearchResult]:
+def rerank_results(
+    query: str,
+    results: list[SearchResult],
+    top_k: int = 5,
+    *,
+    diversify: bool = True,
+    lambda_rel: float = 0.72,
+    reserve_orthogonal: int = 1,
+) -> list[SearchResult]:
     """
     Rerank a list of SearchResult objects using SafeCrossEncoder.
-    Returns top_k results.
+    Returns top_k results (with MMR + orthogonal anti-Overton diversity by default).
     """
     safe_encoder = SafeCrossEncoder()
-    reranked, _ = safe_encoder.rerank(query, results, top_k=top_k)
+    reranked, _ = safe_encoder.rerank(
+        query,
+        results,
+        top_k=top_k,
+        diversify=diversify,
+        lambda_rel=lambda_rel,
+        reserve_orthogonal=reserve_orthogonal,
+    )
     return reranked
 

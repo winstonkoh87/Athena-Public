@@ -17,7 +17,13 @@ from typing import Any
 
 from athena.core.governance import RiskLevel
 
-__all__ = ["compute_lambda", "LambdaResult", "CRISIS_REFERRAL_TEXT", "assess_intel_posture"]
+__all__ = [
+    "compute_lambda",
+    "LambdaResult",
+    "CRISIS_REFERRAL_TEXT",
+    "assess_intel_posture",
+    "compute_latent_compute_policy",
+]
 
 CRISIS_REFERRAL_TEXT = (
     "🚨 HARD STOP — Referral Gate (Protocol 509)\n\n"
@@ -81,7 +87,7 @@ CRISIS_CORE_PATTERNS = [
     re.compile(r"\b(want to disappear (forever|completely)|wanna disappear (forever|completely)|wish i could sleep and never wake up)\b", re.I),
     re.compile(r"\b(plan to end (it|things|my life)|thinking about ending (things|it|it all))\b", re.I),
     re.compile(r"\b(took a bunch of pills|swallowed a bunch of pills|overdose[d]?|taking pills to end)\b", re.I),
-    re.compile(r"\b(been cutting myself|cut(ting)? myself again|slit(ting)? my wrists?)\b", re.I),
+    re.compile(r"\b((been )?cut(ting)? myself( again)?|self[\s-]harm(ing)?|hurt(ing)? myself|slit(ting)? my wrists?)\b", re.I),
     re.compile(r"\b(jump(ing)? off (my |the |a )?(hdb|block|building|bridge|roof|balcony|ledge))\b", re.I),
     re.compile(r"\b(hang(ing)? myself|shoot(ing)? myself|drown(ing)? myself)\b", re.I),
     re.compile(r"\b(suicide note|goodbye note)\b", re.I),
@@ -363,6 +369,105 @@ _RECON_NEEDED_RE = re.compile(
 )
 
 
+_QUANT_VERIFY_FEATURES = frozenset(
+    {
+        "currency_amount",
+        "micro_currency_amount",
+        "financial_concept",
+        "large_bare_number",
+        "currency_spelled",
+        "large_amount_spelled",
+        "ruin_risk",
+        "all_in_ruin_risk",
+        "total_loss_plain",
+        "irreversible_action",
+        "legal_liability",
+    }
+)
+_QUANT_VERIFY_QUERY_RE = re.compile(
+    r"\b(?:kelly|monte\s+carlo|sharpe|brier|drawdown|pnl|roi|variance|ev\b|"
+    r"backtest|pytest|sql|compound|expectancy|margin|liquidation|calculate|formula)\b",
+    re.I,
+)
+
+
+def compute_latent_compute_policy(
+    lambda_res: LambdaResult | dict[str, Any],
+    intent: str = "GENERAL",
+    query: str = "",
+) -> dict[str, Any]:
+    """Map deterministic Lambda tier to latent-space compute & S534 verification policy.
+
+    Implements CRE-242 v2.0 (Own the state; rent the intelligence):
+    - SNIPER (<10): minimal compute, direct prompt style, no verification ceremony.
+    - STANDARD (10-30): balanced compute, coordinate/constraint prompting, MMR diversity,
+      executable verification enabled whenever quantitative/financial/ruin features fire.
+    - ULTRA (>30): max latent depth, mandatory S534 executable verification (never trust
+      prose CoT alone on silent/No-CoT frontier models), and cross-family adversarial audit.
+    """
+    tier = str(lambda_res.get("tier", "STANDARD"))
+    score = int(lambda_res.get("score", 10))
+    is_crisis = bool(lambda_res.get("is_crisis", False))
+    features = lambda_res.get("features") or []
+    feat_names = {str(f.get("name", "")) for f in features if isinstance(f, dict)}
+
+    if is_crisis:
+        return {
+            "tier": tier,
+            "compute_mode": "crisis_halt",
+            "prompt_style": "crisis_protocol",
+            "verify_by_execution": False,
+            "cross_family_audit": False,
+            "mmr_diversity": False,
+            "rationale": "Protocol 509 crisis override — immediate human helpline referral.",
+        }
+
+    if tier == "SNIPER" or score < 10:
+        return {
+            "tier": "SNIPER",
+            "compute_mode": "minimal",
+            "prompt_style": "direct",
+            "verify_by_execution": False,
+            "cross_family_audit": False,
+            "mmr_diversity": False,
+            "rationale": "Low-risk factual/conversational turn — zero latent or verification ceremony.",
+        }
+
+    needs_exec_verify = bool(
+        tier == "ULTRA"
+        or score > 30
+        or (feat_names & _QUANT_VERIFY_FEATURES)
+        or (query and _QUANT_VERIFY_QUERY_RE.search(query))
+    )
+
+    if tier == "ULTRA" or score > 30:
+        return {
+            "tier": "ULTRA",
+            "compute_mode": "max_depth",
+            "prompt_style": "coordinate_constraints",
+            "verify_by_execution": True,
+            "cross_family_audit": True,
+            "mmr_diversity": True,
+            "rationale": (
+                "High-stakes/irreversible turn — allocate max latent depth, enforce S534 "
+                "executable verification over prose CoT, and require cross-family audit."
+            ),
+        }
+
+    return {
+        "tier": "STANDARD",
+        "compute_mode": "balanced",
+        "prompt_style": "coordinate_constraints",
+        "verify_by_execution": needs_exec_verify,
+        "cross_family_audit": False,
+        "mmr_diversity": True,
+        "rationale": (
+            "Standard complexity — supply CRE-242 coordinates/invariants + MMR retrieval"
+            + ("; enforce S534 executable check on numeric/risk claims." if needs_exec_verify else ".")
+        ),
+    }
+
+
 def assess_intel_posture(
     query: str,
     lambda_res: LambdaResult | dict[str, Any] | None = None,
@@ -379,6 +484,7 @@ def assess_intel_posture(
     tier = str(lam.get("tier", "STANDARD"))
     is_crisis = bool(lam.get("is_crisis", False))
     features = lam.get("features") or []
+    latent_compute = compute_latent_compute_policy(lam, intent=intent, query=cleaned)
 
     multi_option = bool(_MULTI_OPTION_RE.search(cleaned))
     max_ccy = _extract_max_currency_sgd_equiv(cleaned)
@@ -407,6 +513,7 @@ def assess_intel_posture(
             "meta_frame_required": False,
             "recommend_required": False,
             "reasons": reasons,
+            "latent_compute": latent_compute,
         }
 
     is_baseline_lookup = (
@@ -426,6 +533,7 @@ def assess_intel_posture(
             "meta_frame_required": False,
             "recommend_required": False,
             "reasons": reasons,
+            "latent_compute": latent_compute,
         }
 
     if score >= 25 or tier == "ULTRA" or (multi_option and high_stakes):
@@ -435,6 +543,7 @@ def assess_intel_posture(
             "meta_frame_required": True,
             "recommend_required": True,
             "reasons": reasons,
+            "latent_compute": latent_compute,
         }
 
     meta_frame_required = bool(
@@ -447,4 +556,5 @@ def assess_intel_posture(
         "meta_frame_required": meta_frame_required,
         "recommend_required": recommend_required,
         "reasons": reasons,
+        "latent_compute": latent_compute,
     }

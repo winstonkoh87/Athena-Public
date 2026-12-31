@@ -103,6 +103,10 @@ def smart_search(
     strict: bool = False,
     rerank: bool = True,  # default-on; Cross-Encoder rerank is crash-safe (no-op if sentence_transformers unavailable)
     web: bool | None = None,
+    evidence_floor: float = 0.0,
+    summary_quota: float | None = None,
+    max_chars: int = 0,
+    compact: bool = False,
 ) -> dict:
     """
     Search Athena's knowledge base using hybrid RAG (Canonical + Vectors +
@@ -116,6 +120,14 @@ def smart_search(
         web: If True, enable live web search grounding. Default auto —
              live web grounding fires automatically for freshness-sensitive
              queries when set to None/False; pass True to force web.
+        evidence_floor: Optional min dense similarity (0 disables). Abstains
+             with 0 results when best dense hit falls below the floor.
+        summary_quota: Optional max share [0, 1) of the returned page that
+             summary/index docs may occupy.
+        max_chars: Optional wire-exact compact JSON char budget (0 disables).
+        compact: If True, trim passages to compact previews (up to 3 leading
+             80-char previews when combined with max_chars) and hoist shared
+             source metadata.
 
     Returns:
         dict with 'results' (list of matches) and 'meta' (query info).
@@ -138,6 +150,8 @@ def smart_search(
         web=web,
         print_output=False,
         vector_mode=effective_vector_mode,
+        evidence_floor=evidence_floor,
+        summary_quota=summary_quota,
     )
     if not isinstance(results, dict):
         results = {"results": [], "error": "Search returned invalid payload"}
@@ -146,7 +160,7 @@ def smart_search(
     if isinstance(results, dict) and not results.get("error"):
         get_governance().mark_search_performed(query)
 
-    return {
+    response = {
         "results": results if isinstance(results, list) else results,
         "meta": {
             "query": query,
@@ -157,6 +171,21 @@ def smart_search(
             "timestamp": datetime.now().isoformat(),
         },
     }
+    if max_chars > 0 or compact:
+        from athena.tools.mcp_budget import apply_mcp_budget
+
+        target_path = (
+            ("results", "results")
+            if isinstance(response.get("results"), dict)
+            else ("results",)
+        )
+        response = apply_mcp_budget(
+            response,
+            results_path=target_path,
+            max_chars=max_chars,
+            compact=compact,
+        )
+    return response
 
 
 # ---------------------------------------------------------------------------
@@ -277,6 +306,13 @@ def _collect_quicksave_audit_warnings(text: str) -> list[str]:
                 f"UNRECEIPTED_GTO_CLAIM: {', '.join(unreceipted)} "
                 "(cite valid GTO-xxxxxxxx receipt or tag [agent-estimate])."
             )
+    except Exception:
+        pass
+
+    try:
+        from athena.memory.learnings import check_extraction_hygiene
+
+        warnings.extend(check_extraction_hygiene(text))
     except Exception:
         pass
 
@@ -651,19 +687,20 @@ def permission_status() -> dict:
 )
 def report_external_web_search(
     query: str,
+    source_urls: list[str] | None = None,
 ) -> dict:
     """Report that external web research was performed (e.g., via IDE's native
-    search_web tool). This marks the web leg of the Triple-Lock as satisfied
-    so that quicksave governance reports COMPLIANT.
+    search_web tool).
 
-    Use this when the client IDE performed web search using its own tools
-    rather than Athena's built-in web channel.
+    Pass ``source_urls`` for verifiable receipt provenance; omitting URLs marks
+    the entry as self-reported rather than receipt-verified.
 
     Args:
         query: The query that was searched on the web.
+        source_urls: Optional list of verified URLs consulted during the search.
 
     Returns:
-        dict with confirmation and timestamp.
+        dict with confirmation, verified_receipts flag, and timestamp.
     """
     import json
 
@@ -672,6 +709,9 @@ def report_external_web_search(
 
     perms = get_permissions()
     perms.gate("report_external_web_search")
+
+    clean_urls = [u.strip() for u in (source_urls or []) if isinstance(u, str) and u.strip()][:20]
+    verified_receipts = bool(clean_urls)
 
     gov = get_governance()
     gov.mark_web_search_performed(query)
@@ -684,6 +724,8 @@ def report_external_web_search(
             "timestamp": datetime.now().isoformat(),
             "type": "web_search_external",
             "query": query[:200],  # Truncate for privacy
+            "verified_receipts": verified_receipts,
+            "source_urls": clean_urls,
         }
         with open(invocations_path, "a") as f:
             f.write(json.dumps(entry) + "\n")
@@ -692,7 +734,13 @@ def report_external_web_search(
 
     return {
         "status": "ok",
-        "message": "Web research marked for Triple-Lock compliance.",
+        "verified_receipts": verified_receipts,
+        "source_count": len(clean_urls),
+        "message": (
+            "External web search logged with verifiable URL receipts."
+            if verified_receipts
+            else "External web search logged (self-reported; pass source_urls for receipt provenance)."
+        ),
         "timestamp": datetime.now().isoformat(),
     }
 
@@ -823,15 +871,18 @@ def classify_turn(
     web_reason = "none"
     underspec_opt = False
     in_game_opt_trap = False
+    modality_lock_in = False
     try:
         from athena.tools.web_triggers import (
             is_in_game_optimization_trap,
+            is_modality_lock_in,
             is_underspecified_optimization,
             needs_web,
         )
         web_required, web_reason = needs_web(query, intent)
         underspec_opt = is_underspecified_optimization(query)
         in_game_opt_trap = is_in_game_optimization_trap(query)
+        modality_lock_in = is_modality_lock_in(query)
     except ImportError:
         # web_triggers not yet available — fall back to intent-based rule
         web_required = intent == "GENERAL"  # Conservative default
@@ -875,6 +926,7 @@ def classify_turn(
         "web_reason": web_reason,
         "underspec_opt": underspec_opt,
         "in_game_opt_trap": in_game_opt_trap,
+        "modality_lock_in": modality_lock_in,
         "intent": intent,
         "query_words": len(query.strip().split()),
         "timestamp": datetime.now().isoformat(),
@@ -1265,6 +1317,8 @@ def context_gate(
     limit: int = 10,
     web: bool | None = None,
     compact_follow_up: bool = False,
+    max_chars: int = 0,
+    compact: bool = False,
 ) -> dict:
     """Pre-answer context assembly gate. Call this BEFORE answering any
     STANDARD/ULTRA query. Returns the complete retrieval bundle including
@@ -1321,15 +1375,18 @@ def context_gate(
     web_reason = "none"
     underspec_opt = False
     in_game_opt_trap = False
+    modality_lock_in = False
     try:
         from athena.tools.web_triggers import (
             is_in_game_optimization_trap,
+            is_modality_lock_in,
             is_underspecified_optimization,
             needs_web,
         )
         web_required, web_reason = needs_web(query, intent)
         underspec_opt = is_underspecified_optimization(query)
         in_game_opt_trap = is_in_game_optimization_trap(query)
+        modality_lock_in = is_modality_lock_in(query)
     except ImportError:
         pass
 
@@ -1590,6 +1647,17 @@ def context_gate(
             "statutory ceiling) alongside L0/L1 execution."
         )
 
+    # Lateral / Wide-Beam OSINT Guard (Premise-Locking & RAG Echo-Chamber Ratchet)
+    if modality_lock_in:
+        directive_parts.append(
+            "LATERAL / WIDE-BEAM OSINT DIRECTIVE (Premise-Locking Guard): Single-modality "
+            "incumbent optimization or LATERAL sweep detected. Before optimizing inside the "
+            "stated mechanism, zoom up 1 level to the Job-to-be-Done, spend 1 parallel web "
+            "search on a mechanism-free category sweep ('best <job> options <current_year>') "
+            "to catch post-cutoff launches or superior rails/channels, and emit a 2-line "
+            "[Lateral Check] ONLY if an unexamined viable alternative exists."
+        )
+
     # v3.1: Meta-awareness bridge — cross-harness parity with Claude Code hook.
     # When gate_meta.classify() fires, inject a META directive so any MCP client
     # (Antigravity, Gemini, Codex) gets the substance-decode kernel without
@@ -1614,6 +1682,7 @@ def context_gate(
         intent != "SYSTEM_KNOWLEDGE"
         or in_game_opt_trap
         or underspec_opt
+        or modality_lock_in
         or bool(meta_classes)
     ):
         directive_parts.append(
@@ -1823,7 +1892,7 @@ def context_gate(
         "compact_applied": bool(compact_follow_up and (user_state_unchanged or deduplicated_chunk_ids)),
     }
 
-    return {
+    response = {
         "context": search_results,
         "lambda": {
             "score": lambda_res["score"],
@@ -1843,6 +1912,7 @@ def context_gate(
         "missing": missing,
         "underspec_opt": underspec_opt,
         "in_game_opt_trap": in_game_opt_trap,
+        "modality_lock_in": modality_lock_in,
         "compute_tier": compute_tier,
         "calibration_guard": calibration_guard,
         "directive": directive,
@@ -1851,6 +1921,16 @@ def context_gate(
         "intent": intent,
         "timestamp": datetime.now().isoformat(),
     }
+    if max_chars > 0 or compact:
+        from athena.tools.mcp_budget import apply_mcp_budget
+
+        response = apply_mcp_budget(
+            response,
+            results_path=("context", "results"),
+            max_chars=max_chars,
+            compact=compact,
+        )
+    return response
 
 if __name__ == "__main__":
     import argparse

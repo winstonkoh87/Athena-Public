@@ -23,9 +23,10 @@
 # run and exits 1 if a literal word appears here. See audit_committed_blocklist().
 # ─────────────────────────────────────────────────────────────────────────────
 
-# === PERSONAL CONTACT (format matchers — name no one) ===
+# === PERSONAL CONTACT & NATIONAL ID (format matchers — name no one) ===
 [A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}
 \b(\+?65[\s-]?)?[89]\d{3}[\s-]?\d{4}\b
+\b[STFGM]\d{7}[A-Z]\b
 
 # === LOCAL FILE PATHS ===
 file:///Users/winstonkoh

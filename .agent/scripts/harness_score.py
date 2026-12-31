@@ -9,14 +9,13 @@ and measuring both Designed Capability (C) and Enforcement Coefficient (E):
     Effective Score = C x E
 
 Usage:
-    python3 .agent/scripts/harness_score.py            # Run live probe and print summary
-    python3 .agent/scripts/harness_score.py --json     # Output machine-readable JSON
-    python3 .agent/scripts/harness_score.py --check    # Exit 1 if score < threshold
+    python3 .agent/scripts/harness_score.py            # Run live probe, log telemetry, print summary
+    python3 .agent/scripts/harness_score.py --json     # Output machine-readable JSON (read-only)
+    python3 .agent/scripts/harness_score.py --check    # Exit 1 if score < threshold (read-only; add --log to persist)
 """
 
 import importlib.util
 import json
-import os
 import re
 import subprocess
 import sys
@@ -36,7 +35,7 @@ def load_yaml_fallback(path: Path) -> dict:
     """Load YAML with PyYAML or minimal fallback parser."""
     try:
         import yaml
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return yaml.safe_load(f)
     except ImportError:
         pass
@@ -45,7 +44,7 @@ def load_yaml_fallback(path: Path) -> dict:
     data = {"pillars": {}}
     current_pillar = None
     current_sub = None
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             line_str = line.rstrip()
             if not line_str or line_str.strip().startswith("#"):
@@ -106,7 +105,7 @@ def probe_claude_settings() -> dict:
     if not CLAUDE_SETTINGS_PATH.exists():
         return {}
     try:
-        with open(CLAUDE_SETTINGS_PATH, "r", encoding="utf-8") as f:
+        with open(CLAUDE_SETTINGS_PATH, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return {}
@@ -125,17 +124,114 @@ def probe_ci_hard_fail() -> float:
 
 
 def probe_reranker() -> float:
-    if importlib.util.find_spec("sentence_transformers") is not None:
+    try:
+        src_dir = str(REPO_ROOT / "src")
+        if src_dir not in sys.path:
+            sys.path.insert(0, src_dir)
+        from athena.tools.reranker import check_reranker_health
+
+        health = check_reranker_health()
+        if health.get("operational"):
+            return 0.85
+        return 0.50
+    except Exception:
+        if importlib.util.find_spec("sentence_transformers") is not None:
+            return 0.85
+        return 0.50
+
+
+def _parse_embedded_eval_timestamp(path: Path) -> float | None:
+    """Extract embedded eval timestamp from JSON payload so git-clone mtime cannot spoof freshness."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    for key in ("last_eval_date", "generated_at", "evaluated_at", "timestamp", "date"):
+        val = data.get(key)
+        if not isinstance(val, str) or not val.strip():
+            continue
+        raw = val.strip().replace("Z", "+00:00")
+        try:
+            dt = datetime.fromisoformat(raw)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.timestamp()
+        except ValueError:
+            continue
+    return None
+
+
+def probe_golden_eval_recent(repo_root: Path | None = None, *, max_fresh_days: int = 14) -> float:
+    """Probe live bilateral/substrate eval artifacts for freshness using embedded JSON dates."""
+    root = repo_root or REPO_ROOT
+    candidates = [
+        root / ".context" / "telemetry" / "bilateral_calibration_snapshot.json",
+        root / ".context" / "calibration" / "SUBSTRATE_CALIBRATION.json",
+        root / ".context" / "telemetry" / "sycophancy_eval_gemini.json",
+        root / ".context" / "telemetry" / "problem_solving_eval_gemini.json",
+    ]
+    existing = [p for p in candidates if p.is_file()]
+    if not existing:
+        return 0.30
+    now_ts = datetime.now(timezone.utc).timestamp()
+    ages_days: list[float] = []
+    for p in existing:
+        ts = _parse_embedded_eval_timestamp(p)
+        if ts is None:
+            ts = p.stat().st_mtime
+        ages_days.append(max(0.0, (now_ts - ts) / 86400.0))
+    min_age_days = min(ages_days)
+    if min_age_days <= max_fresh_days:
         return 0.85
+    if min_age_days <= 30:
+        return 0.70
     return 0.50
+
+
+def probe_eval_regression_actuator(repo_root: Path | None = None) -> float:
+    """Probe whether eval harnesses, bilateral harvester, and clean pre-reg gates are wired."""
+    root = repo_root or REPO_ROOT
+    required_scripts = (
+        root / "scripts" / "eval_sycophancy_ab.py",
+        root / "scripts" / "eval_problem_solving_ab.py",
+        root / ".agent" / "scripts" / "harvest_calibration.py",
+    )
+    if not all(p.is_file() for p in required_scripts):
+        return 0.30
+
+    snapshot_path = root / ".context" / "telemetry" / "bilateral_calibration_snapshot.json"
+    if not snapshot_path.is_file():
+        return 0.55
+
+    age_days = (datetime.now(timezone.utc).timestamp() - snapshot_path.stat().st_mtime) / 86400.0
+    if age_days > 30:
+        return 0.55
+
+    try:
+        src_dir = root / "src"
+        if str(src_dir) not in sys.path:
+            sys.path.insert(0, str(src_dir))
+        from athena.intelligence.calibration import get_calibration_status
+
+        ledger_path = root / ".context" / "calibration" / "CALIBRATION_LEDGER.md"
+        logs_dir = root / ".context" / "memories" / "session_logs"
+        cal = get_calibration_status(ledger_path=ledger_path, session_log_dir=logs_dir)
+        fail_count = sum(1 for w in (cal.get("pre_registration_warnings") or []) if "[FAIL]" in w)
+        if fail_count == 0:
+            return 0.75
+        return 0.55
+    except Exception:
+        return 0.55
 
 
 def run_probe(probe_name: str, claude_settings: dict) -> float:
     hooks = claude_settings.get("hooks", {})
-    
+
     if probe_name == "git_hooks_path":
         return probe_git_hooks()
-    
+
     elif probe_name == "session_lifecycle":
         has_start = "SessionStart" in hooks
         has_end = "SessionEnd" in hooks
@@ -150,14 +246,9 @@ def run_probe(probe_name: str, claude_settings: dict) -> float:
             return 0.60  # text injection
         return 0.10
 
-    elif probe_name in ("post_edit_lint_gate", "output_stop_gate"):
+    elif probe_name == "output_stop_gate":
         if "Stop" in hooks or "SubagentStop" in hooks:
             return 0.85
-        if (
-            "PostToolUse" in hooks
-            and (REPO_ROOT / ".agent" / "scripts" / "hook_post_edit_lint.py").exists()
-        ):
-            return 0.60
         return 0.05
 
     elif probe_name == "ci_hard_fail":
@@ -224,7 +315,7 @@ def run_probe(probe_name: str, claude_settings: dict) -> float:
         return 0.70 if cc.exists() else 0.20
 
     elif probe_name == "eval_regression_actuator":
-        return 0.30  # STATIC ESTIMATE — TD-064: 6 detections, 0 actions
+        return probe_eval_regression_actuator()
 
     elif probe_name == "plan_execute_separation":
         return 0.65  # STATIC ESTIMATE — depends on agent discretion
@@ -252,17 +343,12 @@ def run_probe(probe_name: str, claude_settings: dict) -> float:
         return 0.20
 
     elif probe_name == "golden_eval_recent":
-        return 0.50  # STATIC ESTIMATE — no recent golden eval run detected
+        return probe_golden_eval_recent()
 
     elif probe_name == "output_quality_oracle":
         if "Stop" in hooks:
             return 0.75
-        has_post = "PostToolUse" in hooks
-        has_latex = (REPO_ROOT / ".agent" / "scripts" / "check_latex_leak.py").exists()
-        has_drift = (REPO_ROOT / "scripts" / "check_doc_drift.py").exists()
-        if has_post and has_latex and has_drift:
-            return 0.65
-        if has_latex:
+        if (REPO_ROOT / ".agent" / "scripts" / "check_latex_leak.py").exists():
             return 0.30
         return 0.05
 
@@ -410,24 +496,27 @@ def print_summary(results: dict):
     print("=" * 70)
 
 
-def main():
+def main(argv: list[str] | None = None):
+    args = sys.argv[1:] if argv is None else list(argv)
     if not CONFIG_PATH.exists():
         print(f"Error: Config not found at {CONFIG_PATH}")
         sys.exit(1)
 
     config = load_yaml_fallback(CONFIG_PATH)
     results = calculate_scores(config)
-    log_telemetry(results)
+    read_only = any(flag in args for flag in ("--check", "--json", "--no-log"))
+    if "--log" in args or not read_only:
+        log_telemetry(results)
 
-    if "--json" in sys.argv:
+    if "--json" in args:
         print(json.dumps(results, indent=2))
         return
 
     print_summary(results)
 
-    if "--check" in sys.argv:
-        threshold = 35.0
-        for arg in sys.argv:
+    if "--check" in args:
+        threshold = 44.0
+        for arg in args:
             if arg.startswith("--min="):
                 threshold = float(arg.split("=")[1])
         if results["total_enforced"] < threshold:

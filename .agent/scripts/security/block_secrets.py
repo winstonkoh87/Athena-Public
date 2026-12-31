@@ -45,13 +45,28 @@ SENSITIVE_BASENAMES = frozenset(
         ".pypirc",
         "credentials.json",
         "service-account.json",
+        "athena_backup_passphrase.txt",
+        "passphrase.txt",
+        "recovery_codes.txt",
+        "recovery-codes.txt",
+        "master.key",
     }
 )
 SAFE_ENV_TEMPLATES = frozenset(
     {".env.example", ".env.sample", ".env.template", ".env.dist"}
 )
 SENSITIVE_EXTS = (".pem", ".key", ".p12", ".pfx", ".jks", ".keystore")
-SENSITIVE_SEGMENTS = ("/.aws/credentials", "/.ssh/id_", "/.gnupg/")
+SENSITIVE_SECRET_FILE_EXTS = (".txt", ".secret", ".enc", ".asc")
+SENSITIVE_NAME_TOKENS = ("passphrase", "recovery_code", "recovery-code")
+SENSITIVE_SEGMENTS = (
+    "/.aws/credentials",
+    "/.ssh/id_",
+    "/.gnupg/",
+    "/.kube/config",
+    "/.docker/config.json",
+    "/.config/gh/hosts.yml",
+    "/.config/gcloud/",
+)
 
 
 def is_sensitive_path(file_path: str) -> str | None:
@@ -69,6 +84,11 @@ def is_sensitive_path(file_path: str) -> str | None:
 
     if name_lower.endswith(SENSITIVE_EXTS):
         return f"BLOCKED: Access to {file_path} denied. Sensitive extension detected."
+
+    if name_lower.endswith(SENSITIVE_SECRET_FILE_EXTS) and any(
+        tok in name_lower for tok in SENSITIVE_NAME_TOKENS
+    ):
+        return f"BLOCKED: Access to {file_path} denied. Sensitive passphrase or recovery file detected."
 
     if any(seg in posix_lower for seg in SENSITIVE_SEGMENTS):
         return f"BLOCKED: Access to {file_path} denied. Sensitive credential path detected."

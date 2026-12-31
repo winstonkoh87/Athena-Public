@@ -1,14 +1,14 @@
 {
   "_comment": "Canonical inventory counts for Project Athena. Single source of truth for pre-commit caps, audit asserts, and AGENTS.md regeneration. Update via .agent/scripts/sync_agents_md.py (runs automatically: pre-commit Gate 4 + shutdown.py Phase 1.5), not by hand.",
-  "_generated": "2026-12-19",
+  "_generated": "2026-12-31",
   "_generator": "S411 sync_agents_md.py automation (TD-028)",
   "version": {
     "framework": "v8.2-stable",
     "system": "v10.0.6"
   },
   "protocols": {
-    "total": 461,
-    "active": 410,
+    "total": 462,
+    "active": 411,
     "archived": 51,
     "categories": 26,
     "cap": "uncapped",
@@ -40,7 +40,7 @@
     "tier_3_on_demand": 0,
     "boot_savings_pct": 18,
     "tier_map_path": ".agent/telemetry/tier_map.json",
-    "full_file_bytes": 47641
+    "full_file_bytes": 48265
   },
   "context_files": {
     "glossary": ".context/glossary.md",
@@ -52,9 +52,9 @@
     "retrieval_audit_script": ".agent/scripts/retrieval_audit.py",
     "canonical_tier_analysis": ".agent/scripts/canonical_tier_analysis.py"
   },
-  "scripts": 298,
+  "scripts": 299,
   "memories": {
-    "total_files": 6616,
+    "total_files": 6823,
     "path": ".context/memories/"
   },
   "paths": {
@@ -80,8 +80,8 @@
     "scripts": "find .agent/scripts -type f | wc -l"
   },
   "case_studies": {
-    "total_files": 660,
-    "uppercase_convention": 660,
-    "note": "660 CS-*.md files across 14 domains. See CASE_STUDY_INDEX.md."
+    "total_files": 663,
+    "uppercase_convention": 663,
+    "note": "663 CS-*.md files across 14 domains. See CASE_STUDY_INDEX.md."
   }
 }

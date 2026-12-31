@@ -11,6 +11,7 @@ __all__ = [
     "should_abort_web_redaction",
     "is_underspecified_optimization",
     "is_in_game_optimization_trap",
+    "is_modality_lock_in",
 ]
 
 INTERNAL_MARKERS = {
@@ -74,6 +75,7 @@ def needs_web(query: str, intent: str) -> tuple[bool, str]:
     has_policy = _check_group(query_lower, POLICY_WORDS)
     has_market = _check_group(query_lower, MARKET_WORDS)
     has_time = _check_group(query_lower, TIME_WORDS)
+    has_modality_lock_in = is_modality_lock_in(query)
 
     reason = 'none'
     if has_policy:
@@ -82,9 +84,11 @@ def needs_web(query: str, intent: str) -> tuple[bool, str]:
         reason = 'market'
     elif has_time:
         reason = 'time_word'
+    elif has_modality_lock_in:
+        reason = 'modality_wide_beam'
 
     if intent == 'PERSONALISED_DECISION':
-        if reason in ['market', 'policy']:
+        if reason in ['market', 'policy', 'modality_wide_beam']:
             return True, reason
         return False, 'none'
 
@@ -192,4 +196,50 @@ def is_in_game_optimization_trap(query: str) -> bool:
     if not _IN_GAME_OPT_TRAP_PATTERN.search(query):
         return False
     return not (_CODE_OPT_EXCLUSION_GUARD.search(query) and not _BUSINESS_TRAP_OVERRIDE_RE.search(query))
+
+
+# --- Premise-Locking / Single-Modality Incumbent Detector (Wide-Beam OSINT Ratchet) ---
+# Catches L1 optimization inside a named incumbent rail/channel/transport mode (e.g., auditing
+# Larkin->TBS bus fares while direct KTM ETS exists, or tuning Carousell ads/ATM spreads) so
+# context_gate forces a 1-level-up category web check instead of suppressing web recon via local_first.
+
+_EXPLICIT_LATERAL_PATTERN = re.compile(
+    r"\b(?:lateral|zero[- ]base|wide[- ]beam|challenge\s+the\s+default)\b",
+    re.IGNORECASE,
+)
+
+_TRANSIT_INCUMBENT_PATTERN = re.compile(
+    r"\b(?:bus(?:es)?|coach(?:es)?|grab|taxi|shuttle|ferry|flight|larkin|tbs|"
+    r"busonlineticket|redbus|easybook|kkkl|causeway\s+link|170x?)\b",
+    re.IGNORECASE,
+)
+
+_CHANNEL_VENUE_INCUMBENT_PATTERN = re.compile(
+    r"\b(?:carousell|meta\s+ads?|facebook\s+ads?|google\s+ads?|cold\s+email|"
+    r"broker|mt4|mt5|atm|remittance|youtrip|revolut|wise|maribank)\b",
+    re.IGNORECASE,
+)
+
+_INCUMBENT_OPT_ACTION_PATTERN = re.compile(
+    r"(?:\b(?:optimi[sz]e|compare|vs\.?|versus|audit|cheapest|best|reduce|cut|lower|"
+    r"fare|ticket|schedule|spread|fee|coins?|boost|ads?|friction|commute|transfer|"
+    r"trip|route|from\s+\w+\s+to\s+\w+)\b|->)",
+    re.IGNORECASE,
+)
+
+
+def is_modality_lock_in(query: str) -> bool:
+    """Detect premise-locked single-modality incumbent optimization or explicit LATERAL sweeps."""
+    query_lower = query.lower()
+    if any(marker in query_lower for marker in INTERNAL_MARKERS):
+        return False
+    if _EXPLICIT_LATERAL_PATTERN.search(query):
+        return True
+    if _CODE_OPT_EXCLUSION_GUARD.search(query):
+        return False
+    has_incumbent = bool(
+        _TRANSIT_INCUMBENT_PATTERN.search(query)
+        or _CHANNEL_VENUE_INCUMBENT_PATTERN.search(query)
+    )
+    return has_incumbent and bool(_INCUMBENT_OPT_ACTION_PATTERN.search(query))
 

@@ -32,7 +32,7 @@ _src_dir = SCRIPTS_DIR.parent.parent / "src"
 if _src_dir.exists() and str(_src_dir) not in sys.path:
     sys.path.insert(0, str(_src_dir))
 
-# 2. Inline stdlib regex floor fallback in case athena package import fails
+# 2. Emergency inline stdlib regex floor fallback (ONLY if athena.core.ruin_check import fails)
 RUINOUS_PATTERNS_FLOOR = [
     r"rm -rf \.context",
     r"rm -rf \.agent",
@@ -40,8 +40,9 @@ RUINOUS_PATTERNS_FLOOR = [
     r"truncate -s 0 \.context",
     r"delete_file.*\.context",
     r"overwrite_file.*\.context.*empty=True",
-    r"find\s+.*\.context.*\-(?:delete|exec\s+rm)",
+    r"find\s+(?:\.|./|/|src|tests|scripts|\.git|.*\.context|.*\.agent).*\-(?:delete|exec\s+rm)",
     r"mv\s+.*\.context\b",
+    r"(?:base64\s+(?:-d|-D|--decode)|curl\b|wget\b)[^;\n]*\|\s*(?:sh|bash|zsh|python3?)\b",
 ]
 
 _check_command_fn = None

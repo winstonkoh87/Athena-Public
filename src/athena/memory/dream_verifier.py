@@ -31,6 +31,7 @@ from athena.memory.learnings import (
     _parse_system_row,
     _to_utc_now,
     atomic_write_text,
+    check_extraction_hygiene,
     compact_learnings_stores,
     get_learnings_stats,
     is_expired,
@@ -279,6 +280,7 @@ def verify_pending_learnings(
             "evidence_lines": evidence_lines,
             "canonical_line": canonical_line,
             "session_log": log_path.name if log_path is not None else None,
+            "hygiene_warnings": check_extraction_hygiene(learning_text),
         }
         counts[verdict] += 1
         by_verdict[verdict].append(item)
