@@ -9,17 +9,17 @@
 
 | Metric | Count |
 |--------|-------|
-| **Automation Scripts** | 298 |
-| **Decision Protocols** | 461 (410 active + 51 archived, 26 categories) |
+| **Automation Scripts** | 299 |
+| **Decision Protocols** | 462 (411 active + 51 archived, 26 categories) |
 | **Orchestration Workflows** | 79 (57 root + 22 domain) |
 | **Skills** | 44 active (43 with context_trigger), 17 archived |
-| **Case Studies** | 660 |
-| **Total Sessions** | 3,300+ |
-| **Memory Files** | 6,616 |
+| **Case Studies** | 664 |
+| **Total Sessions** | 3,500+ |
+| **Memory Files** | 6,859 |
 
 ---
 
-## 🔧 Automation Scripts (298)
+## 🔧 Automation Scripts (299)
 
 ### Session Management
 
@@ -102,7 +102,7 @@
 
 ---
 
-## 📜 Decision Protocols (461 total: 410 active + 51 archived, 26 categories)
+## 📜 Decision Protocols (462 total: 411 active + 51 archived, 26 categories)
 
 ### Architecture (65)
 
@@ -150,7 +150,7 @@
 - **Protocol 116**: Multi-Layer Communication — Public/private channel optimization
 - **Protocol 252**: Constructive Feedback Stack — Criticism without damage
 
-### Safety (15)
+### Safety (16)
 
 - **Protocol 48**: Circuit Breaker (Systemic) — Automatic ruin prevention
 - **Protocol 68**: Anti-Karason Protocol — Identity drift detection
@@ -230,7 +230,7 @@ athena/
 
 ---
 
-## 📖 Case Study Categories (660 total)
+## 📖 Case Study Categories (664 total)
 
 | Category | Examples |
 |----------|----------|

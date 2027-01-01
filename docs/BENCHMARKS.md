@@ -1,6 +1,6 @@
 # Performance Benchmarks
 
-> **Last Updated**: 19 December 2026
+> **Last Updated**: 2 January 2027
 > **Version**: v10.0.6
 > **Environment**: Apple Silicon (M-series), Python 3.12, SQLite FTS5 + ONNX Mini-Batch Rerank + Supabase pgvector (`halfvec(3072)`)
 
@@ -78,7 +78,7 @@ Earlier evaluators used lenient substring containment (`expected in result_title
 
 ---
 
-## Token Economics & Corpus Scale (Reference Workspace Snapshot, Dec 2026)
+## Token Economics & Corpus Scale (Reference Workspace Snapshot, Jan 2027)
 
 | Operation | Tokens (Before) | Tokens (After) | Savings |
 | :--- | :--- | :--- | :--- |
@@ -89,10 +89,10 @@ Earlier evaluators used lenient substring containment (`expected in result_title
 
 | Asset (Private Reference Workspace / `CAPS.json`) | Count |
 | :--- | :--- |
-| Protocols | 461 (410 active + 51 archived, 26 categories) |
+| Protocols | 462 (411 active + 51 archived, 26 categories) |
 | Skills & Workflows | 44 active skills, 79 workflows (57 root + 22 `_domain`) |
-| Case Studies | 660 documented patterns across 14 domains |
-| Session Logs | 3,300+ total sessions |
+| Case Studies | 664 documented patterns across 14 domains |
+| Session Logs | 3,500+ total sessions |
 | Vector Chunks (Supabase `halfvec(3072)`) | 14,225+ chunks |
 
 ---

@@ -1,6 +1,6 @@
 # Athena — Architecture Reference
 
-> **Last Updated**: 19 December 2026
+> **Last Updated**: 2 January 2027
 > **Version**: v10.0.6
 > **Canonical Counts**: See `.agent/config/CAPS.json` — if numbers in this file diverge, CAPS wins.
 > **Bionic Unit Spec**: `BIONIC_UNIT_SPEC.md` (private workspace) — the definitive human-AI augmentation mapping
@@ -23,7 +23,7 @@ Athena-Public/                       # Clean-lobby repository (32 tracked root e
 ├── examples/                        # Reference workflows, protocols, skills, case studies & scripts
 │   ├── workflows/                   #   74 public workflow templates (of 79 canonical: 57 root + 22 _domain)
 │   ├── scripts/                     #   Reference automation & audit scripts (ucds_audit.py, wargame_runner.py, ...)
-│   ├── skills/ & protocols/         #   Curated public subset (of 44 skills & 410 active protocols, 26 categories)
+│   ├── skills/ & protocols/         #   Curated public subset (of 44 skills & 411 active protocols, 26 categories)
 │   └── case_studies/, demos/, templates/
 ├── scripts/                         # 50 curated public runtime scripts (boot_status.py, check_doc_drift.py, harness_score.py, ...)
 ├── src/                             # Athena SDK source (113 Python files across 11 subpackages)
@@ -41,7 +41,7 @@ Athena-Public/                       # Clean-lobby repository (32 tracked root e
 └── Makefile / LICENSE / llms.txt    # Build targets, MIT license & LLM index
 ```
 
-> **Canonical Counts (`CAPS.json`)**: `410 active + 51 archived = 461 protocols (26 categories)`, `44 active skills (17 archived)`, `79 workflows (57 root + 22 _domain/)`, `660 case studies`, `177 CANONICAL Section 4 entries`. See [`.agent/config/CAPS.json`](../.agent/config/CAPS.json).
+> **Canonical Counts (`CAPS.json`)**: `411 active + 51 archived = 462 protocols (26 categories)`, `44 active skills (17 archived)`, `79 workflows (57 root + 22 _domain/)`, `664 case studies`, `177 CANONICAL Section 4 entries`. See [`.agent/config/CAPS.json`](../.agent/config/CAPS.json).
 > **Decoupled Workspaces (External)**:
 > - **FX Trading Desk**: Isolated external workspace. Athena supplies cognitive governance, risk gates (`trading-risk-gate`, `structural-trading-gate`, `trade_guardian.py`), and variance shields (Law #1), while execution scripts and tick logs stay separate.
 > - **Media Production**: Centralized external pipelines (`imagen-studio`, `veo-choreographer`, Remotion). Binary renders and audio assets are excluded from the core repository.
@@ -156,7 +156,7 @@ Full cluster details: `CLUSTER_INDEX.md` (private workspace — see table above 
 | Cognitive Domains | 8 |
 | Cognitive Clusters | 15 |
 | Skills | 44 active (17 archived) |
-| Protocols | 410 active (51 archived; 461 total) |
+| Protocols | 411 active (51 archived; 462 total) |
 | Workflows | 79 (57 root + 22 _domain/) |
 
 ---
@@ -303,7 +303,7 @@ src/athena/tools/search.py (vector_mode: "local" | "auto" | "always" + grep fall
 | psychology | 42 | business | 31 |
 | engineering | 25 | strategy | 25 |
 | workflow | 23 | pattern-detection | 20 |
-| communication | 19 | safety | 15 |
+| communication | 19 | safety | 16 |
 | content | 14 | meta | 11 |
 | reasoning | 9 | marketing | 8 |
 | research | 8 | singapore | 7 |
